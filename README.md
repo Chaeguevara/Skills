@@ -63,6 +63,30 @@ Chunk-split conditional features (`?beta=1`, modals, admin panels) so they only 
 
 ---
 
+## Apple platforms — SwiftUI / iOS / macOS / watchOS gotchas
+
+Cadence (timer) 프로젝트에서 부딪힌 실제 시행착오들. 각각 increased self-containment + 구체적 reproducer + fix.
+
+### macOS SwiftUI 윈도우 빌드/구동 이슈
+
+- **`macos-app-launch-diagnosis`** — "앱이 안 뜬다" / "메모리 문제 같다" 같이 모호한 증상을 좁히는 명령어 워크플로우 (`ps`, `sample`, `CGWindowList`, `screencapture -D`). 다른 5개 macOS 스킬의 입구.
+- **`swiftui-menubarextra-no-timelineview`** — `MenuBarExtra` 라벨 안에 `TimelineView(.periodic(by: 1))` 쓰면 macOS 26 SwiftUI 가 `MenuBarExtraController.updateButton` 무한 루프 → 100% CPU + 메인 윈도우 0×0.
+- **`swiftui-window-vs-windowgroup-menubarextra`** — `Window` + `MenuBarExtra` 조합은 state restoration 때문에 윈도우가 안 열림. `WindowGroup` 으로 바꾸기.
+- **`swiftui-window-offscreen-restore-fix`** — 외부 모니터에 떠있던 saved frame 이 모니터 분리/꺼짐 후에도 복원돼서 윈도우가 안 보임. `NSViewRepresentable` + `Timer` 폴링으로 `NSScreen.main` 위로 재배치.
+- **`swiftui-window-defaultsize`** — 컨텐트의 `.frame(idealWidth:idealHeight:)` 는 윈도우 사이즈 결정에 무력. Scene-level `.defaultSize(width:height:)` 필수.
+
+### Swift 6 / AppIntents / Widget extension
+
+- **`swift6-appintent-static-let`** — Swift 6 strict concurrency 에서 `AppIntent.title` / `description` / `openAppWhenRun` 같은 `static var` 는 컴파일 에러. 전부 `static let` 으로.
+- **`xcodegen-share-files-widget-extension`** — Widget extension 이 메인 앱의 `App/Shared/` 타입을 못 본다. xcodegen `Project.yml` 에서 extension 타겟 sources 에 개별 파일 명시.
+- **`swiftui-list-selection-ios-optional`** — iOS / iPad 의 `List(_:selection:)` single-select 는 `Binding<Element?>` 만 받음. macOS 에서 복붙한 `Binding<Element>` 는 "init unavailable in iOS" 에러.
+
+### Xcode 빌드 도구
+
+- **`xcodebuild-developer-dir-override`** — `xcode-select` 가 CommandLineTools 면 `xcodebuild` 가 거부. `sudo` 대신 `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild ...` 로 명령 단위 우회.
+
+---
+
 ## Structure
 
 Each skill is a directory containing `SKILL.md` (frontmatter + body). Some skills also bundle reference scripts/templates that the body links to:
