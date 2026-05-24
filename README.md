@@ -78,6 +78,7 @@ Cadence (timer) 프로젝트에서 부딪힌 실제 시행착오들. 각각 incr
 ### Swift 6 / AppIntents / Widget extension
 
 - **`swift6-appintent-static-let`** — Swift 6 strict concurrency 에서 `AppIntent.title` / `description` / `openAppWhenRun` 같은 `static var` 는 컴파일 에러. 전부 `static let` 으로.
+- **`swift6-sending-non-sendable-apple-types`** — Apple framework 의 non-Sendable 타입 (`Activity<T>`, `[String: Any]`, `WCSession` 등) 을 actor boundary 너머로 보낼 때 "sending 'X' risks data races" 에러. `@retroactive @unchecked Sendable` extension 또는 `@unchecked Sendable Box` 패턴.
 - **`xcodegen-share-files-widget-extension`** — Widget extension 이 메인 앱의 `App/Shared/` 타입을 못 본다. xcodegen `Project.yml` 에서 extension 타겟 sources 에 개별 파일 명시.
 - **`swiftui-list-selection-ios-optional`** — iOS / iPad 의 `List(_:selection:)` single-select 는 `Binding<Element?>` 만 받음. macOS 에서 복붙한 `Binding<Element>` 는 "init unavailable in iOS" 에러.
 
