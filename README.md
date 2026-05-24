@@ -81,6 +81,12 @@ Cadence (timer) 프로젝트에서 부딪힌 실제 시행착오들. 각각 incr
 - **`swift6-sending-non-sendable-apple-types`** — Apple framework 의 non-Sendable 타입 (`Activity<T>`, `[String: Any]`, `WCSession` 등) 을 actor boundary 너머로 보낼 때 "sending 'X' risks data races" 에러. `@retroactive @unchecked Sendable` extension 또는 `@unchecked Sendable Box` 패턴.
 - **`xcodegen-share-files-widget-extension`** — Widget extension 이 메인 앱의 `App/Shared/` 타입을 못 본다. xcodegen `Project.yml` 에서 extension 타겟 sources 에 개별 파일 명시.
 - **`swiftui-list-selection-ios-optional`** — iOS / iPad 의 `List(_:selection:)` single-select 는 `Binding<Element?>` 만 받음. macOS 에서 복붙한 `Binding<Element>` 는 "init unavailable in iOS" 에러.
+- **`swiftui-cross-platform-conditional-modifiers`** — `textInputAutocapitalization` (iOS-only), `textFieldStyle(.roundedBorder)` (not watchOS), `popover` (not watchOS), `keyboardShortcut` (non-Optional KeyEquivalent) 등 modifier 가 platform 마다 unavailable 일 때 한 줄만 `#if os(...)` 로 conditional. 더 복잡한 케이스는 ViewModifier 추출.
+- **`swiftui-version-counter-store-bridge`** — `@Observable` 아닌 protocol-backed store 의 mutation 을 SwiftUI view 가 react 못 할 때, `@Observable` AppModel 에 version counter 두고 mutation wrapper 에서 bump + view body 첫 줄에 read 로 dependency 등록.
+
+### macOS 시스템 통합
+
+- **`macos-nspanel-screensaver-overlay`** — 모든 앱 위에 모든 Space 에서 보이는 일시적 alert/overlay. `NSPanel` + `.level = .screenSaver` + `.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]`. UNUserNotification 으로 부족한 "지금 봐야 한다" 케이스.
 
 ### Xcode 빌드 도구
 
