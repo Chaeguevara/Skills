@@ -27,6 +27,13 @@ Creates today's daily note in the Obsidian PARA vault (`00.Inbox/YYYY-MM-DD.md`)
 
 Files: `SKILL.md`
 
+---
+
+### `docs-toc-shards-style`
+Split a long project root doc (SPEC.md / README.md / PLAN.md / ARCHITECTURE.md) into a thin TOC + many small interlinked shards under `docs/`. Each shard 2–5KB, one topic, with `[[wiki-link]]` cross-references. Triggers on "SPEC 너무 길다", "잘게 쪼개라", "TOC 만들자", "LLM이 빠르게 찾아갈 수 있게", or whenever a root doc grows past ~200 lines / 15KB. Designed around the attention-mechanism reality that long docs lose the middle.
+
+Files: `SKILL.md`
+
 ## Web / Next.js gotchas (general)
 
 These capture footguns I've stepped on more than once. Each is a self-contained `SKILL.md` with reproducer + fix.
@@ -86,7 +93,20 @@ Cadence (timer) 프로젝트에서 부딪힌 실제 시행착오들. 각각 incr
 
 ### macOS 시스템 통합
 
-- **`macos-nspanel-screensaver-overlay`** — 모든 앱 위에 모든 Space 에서 보이는 일시적 alert/overlay. `NSPanel` + `.level = .screenSaver` + `.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]`. UNUserNotification 으로 부족한 "지금 봐야 한다" 케이스.
+- **`macos-nspanel-screensaver-overlay`** — 모든 앱 위에 모든 Space 에서 보이는 일시적 alert/overlay. `NSPanel` + `.level = .screenSaver` + `.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]`. UNUserNotification 으로 부족한 "지금 봐야 한다" 케이스. multi-monitor 환경에서 content 가 모니터 사이 갭에 떠 있는 함정 + `NSScreen.main` 기준 `.position(x:y:)` anchor 패턴 포함.
+
+### SwiftUI 데이터 / 파일 처리
+
+- **`swiftdata-add-field-migration`** — 출시된 SwiftData 앱의 `@Model` 에 새 필드 추가 시 lightweight migration 이 조용히 실패해서 사용자 데이터가 비거나 in-memory fallback 됨. 3-layer 폴백 패턴 — 신규 필드 Optional + `asValue` 의 `?? .default` + Codable `decodeIfPresent`. 시뮬레이터는 fresh store 라 못 잡고 실기기 OTA 케이스에서만 터짐.
+- **`swiftui-fileexporter-native-save`** — macOS 네이티브 `NSSavePanel` / iOS Files 피커를 `.fileExporter` + 얇은 `FileDocument(data: Data)` 래퍼로 띄우는 패턴. 단 사용자가 share sheet 같은 다양한 destination 원하면 macOS = NSSavePanel + iOS = ShareLink `#if` 분기 필요 (안에 설명).
+- **`swiftui-form-binding-closure-typecheck-timeout`** — `Form` 안에 `.fileExporter` 여러 개 + `Binding(get:set:)` closure 패턴 chain 하면 Swift type-checker 가 timeout 으로 bail out → "Cannot find type 'X'" 가 file 전체에 도미노로 뜸 (import 멀쩡한데도). Fix — closure-Binding 버리고 `@State Bool` flag 로.
+- **`macos-sandbox-savepanel-entitlement`** — macOS sandboxed 앱에서 NSSavePanel / `.fileExporter` 가 silent fail. console 에 "needs User Selected File Read/Write" 메시지. `.entitlements` 의 read-only → **read-write** 한 줄 변경.
+
+### SwiftUI 시각 디자인 / hit-test
+
+- **`swiftui-tinted-surface-chip-legibility`** — phase/category 뱃지를 `phase.tint` foreground + `phase.tint.opacity(0.12)` background 로 그리면 tint-on-tint 라 글자가 거의 안 보임 (특히 teal/cyan/yellow). `.secondary` text 도 light tinted surface 위에서 wash-out. 3가지 fix 패턴 — solid tint capsule + white text / `.primary` + `.semibold` / `.regularMaterial` background.
+- **`swiftui-stroke-only-shape-hittest`** — `RoundedRectangle().strokeBorder(...)` 만 적용된 shape 은 hit-test 영역이 *stroke 픽셀만* — 점선 사이 빈 공간 / 카드 가운데가 안 눌림. "+Add" 카드 / placeholder cell 패턴에서 자주 발생. Fix — `.contentShape(.rect(cornerRadius: N))` + `Color(white: 0.5, opacity: 0.001)` 의 invisible fill.
+- **`sfsymbols-numeric-circle-range-50`** — SF Symbols 의 `N.circle.fill` 시리즈는 0~50 만 존재. `100.circle.fill` 같은 건 placeholder 로 fallback + IconRendering framework 노이즈 줄줄. milestone 은 `trophy.fill` / `crown.fill` / `medal.fill` 같은 의미 기반 symbol 로.
 
 ### Xcode 빌드 도구
 

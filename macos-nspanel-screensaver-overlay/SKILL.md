@@ -126,6 +126,55 @@ ZStack {
 - **dim 배경** — `.black.opacity(0.55)` 정도. 1.0 까지 가지 말기 (사용자 disorient)
 - **Accessibility** — `.accessibilityAddTraits(.isModal)` + descriptive label
 
+## 함정 — multi-monitor 에서 content 가 어긋남 + 더 나은 fix
+
+증상: 모니터 2개를 side-by-side 로 쓰는 사용자한테서 "alert 가 두 모니터 사이 빈 공간에 떠 있다" / "반쪽씩 잘려서 나온다" / "왼쪽 아래로 치우쳐서 뜬다" 리포트. 본인은 single-monitor 라 못 본 버그.
+
+원인 1: 위 패턴처럼 panel frame 은 union 으로 잘 깔았는데, content 를 SwiftUI 의 `VStack { ... }.frame(maxWidth: 640)` 만 써서 띄우면 hosting view 의 *기하학적 가운데* 에 정렬된다. union frame 의 midpoint = 두 모니터 가운데 = **모니터 사이 갭**. 사용자 시야 밖.
+
+### 시도해본 우회 (작동 안 함) — `.position(x:y:)` 좌표 변환
+
+처음엔 union 을 유지하면서 content card 만 `NSScreen.main` 가운데로 `.position(x:y:)` 잡으려 했음. AppKit↔SwiftUI Y-flip 까지 정확히 계산했는데도 **실기기에서는 왼쪽 아래로 드리프트** 했다.
+
+원인 2 (더 깊이): SwiftUI hosting view 안의 ZStack 은 macOS *safe area* (menu bar 24pt + dock zone) 만큼 inset 됨. `.position` 좌표계가 ZStack 의 *축소된* 로컬 frame 기준으로 잡혀서, 계산한 (x, y) 가 실제 픽셀 위치와 어긋남. `alignment: .topLeading` + 자식 `.ignoresSafeArea()` 도 못 잡음 — `.position` 은 부모 frame 기준이라 부모가 inset 되면 같이 밀림.
+
+### 한 줄 fix — panel 을 union 말고 *한 화면* 에 고정
+
+union 을 포기하고 사용자가 보고 있는 *한* 모니터에만 panel 띄움. SwiftUI center alignment 가 자연스럽게 그 화면 가운데에 카드 놓음. 좌표 산수 없음.
+
+```swift
+// 사용자 시선 = 메인 윈도우가 있는 화면. 폴백 체인 깊게.
+let screen = NSApp.keyWindow?.screen
+    ?? NSApp.mainWindow?.screen
+    ?? NSApp.windows.first(where: { $0.isVisible && $0.canBecomeMain })?.screen
+    ?? NSScreen.main
+    ?? NSScreen.screens.first
+guard let screen else { return }
+let frame = screen.frame
+
+let panel = NSPanel(contentRect: frame, ...)
+// ... 위 핵심 패턴과 동일 ...
+panel.setFrame(frame, display: true)
+panel.orderFrontRegardless()
+```
+
+View 쪽은 평범하게:
+```swift
+ZStack {                              // default .center
+    Rectangle().fill(.black.opacity(0.55))
+        .contentShape(Rectangle())
+        .onTapGesture { onDismiss() }
+    VStack { ... }
+        .frame(maxWidth: 640)
+        .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 32))
+}
+.ignoresSafeArea()                    // 메뉴바/dock inset 무시 — 카드도 panel 도 같이
+```
+
+Trade-off: 다른 화면은 dim 안 됨. 보통 ok — 사용자 시선이 메인 화면에 있어서. 정말 모든 화면을 dim 해야 하면, 화면당 panel 1개씩 띄우는 게 좌표 산수보다 안전.
+
+확인 (single-monitor 에서 simulate): `screen` 을 강제로 `NSScreen.screens.last` 로 바꿔서 다른 화면에 떠도 가운데 잘 잡는지 확인.
+
 ## 관련 skill
 
 - `[[swiftui-window-vs-windowgroup-menubarextra]]` — 일반 윈도우 띄우는 별개 패턴 (NSPanel 은 특수용)

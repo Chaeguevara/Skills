@@ -96,6 +96,58 @@ struct MacRootView: View {
 }
 ```
 
+## 후속 함정 — Open 버튼이 *중복* 윈도우 생성
+
+`WindowGroup` 으로 옮긴 다음, MenuBarExtra 또는 다른 곳에서 "Open" 버튼을 만들 때 흔히 이렇게 씀:
+
+```swift
+Button("Open") {
+    openWindow(id: "main")
+    NSApp.activate(ignoringOtherApps: true)
+}
+```
+
+증상: 메인 윈도우가 이미 떠 있는 상태에서 메뉴바 "Open" 누르면 *기존 창 옆에 똑같은 창이 하나 더* 뜸. 사용자 입장: "duplicate window 가 같은 위치에 겹쳐서 떴다."
+
+원인: `Window(id:)` 는 single instance scene 이라 `openWindow` 가 기존 창 raise. `WindowGroup(id:)` 은 multiple-instance scene 이라 `openWindow` 가 *매번 새 인스턴스* 생성. 위에서 `Window` → `WindowGroup` 으로 옮긴 부작용.
+
+### Fix — find-or-create 로직 재사용
+
+AppDelegate 에 *이미* find-or-create 가 있다 (위 `applicationShouldHandleReopen` 코드). `private` 만 풀어서 menu bar 버튼에서 재사용:
+
+```swift
+@MainActor
+final class MyAppDelegate: NSObject, NSApplicationDelegate {
+    // `private` 안 붙임 — menu bar 버튼이 호출.
+    func ensureMainWindowVisible() {
+        if let window = NSApp.windows.first(where: { $0.canBecomeMain }) {
+            if window.isMiniaturized { window.deminiaturize(nil) }
+            window.makeKeyAndOrderFront(nil)
+            NSApp.activate(ignoringOtherApps: true)
+        } else {
+            openMainWindow?()    // SwiftUI 한테 새로 만들라고
+            NSApp.activate(ignoringOtherApps: true)
+        }
+    }
+}
+
+// menu bar 버튼
+Button("Open") {
+    if let delegate = NSApp.delegate as? MyAppDelegate {
+        delegate.ensureMainWindowVisible()
+    } else {
+        openWindow(id: "main")   // fallback
+        NSApp.activate(ignoringOtherApps: true)
+    }
+}
+```
+
+핵심:
+- `openWindow(id:)` 호출 *전에* `NSApp.windows` 에서 main window 찾기.
+- 있으면 `makeKeyAndOrderFront(nil)` — 그게 raise.
+- 없을 때만 `openWindow` 호출.
+- `isMiniaturized` 도 챙겨야 함 — Dock 에 minimize 된 상태면 `deminiaturize` 도 필요.
+
 ## 회피해야 할 잘못된 fix
 
 - ❌ `Window` 유지하고 `applicationDidFinishLaunching` 에서 `openWindow(id: "main")` 호출 — `openWindow` 는 SwiftUI 환경에서만 동작. AppDelegate 시점엔 환경 미준비.
