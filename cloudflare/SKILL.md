@@ -11,24 +11,16 @@ references:
 
 # Cloudflare Platform Skill
 
-Consolidated skill for building on the Cloudflare platform. Use decision trees below to find the right product, then load detailed references.
+## Trigger
 
-Your knowledge of Cloudflare APIs, types, limits, and pricing may be outdated. **Prefer retrieval over pre-training** — the references in this skill are starting points, not source of truth.
+Any Cloudflare development task. Match on:
 
-## Retrieval Sources
+- Product names: Workers, Pages, KV, D1, R2, Durable Objects, Workflows, Containers, Queues, Hyperdrive, Vectorize, Workers AI, Agents SDK, AI Gateway, Flagship, Tunnel, Spectrum, WAF, DDoS, Turnstile, Images, Stream, Wrangler, Terraform, Pulumi
+- Need phrases: "feature flags", "run code" (serverless/edge), "store data", "AI/ML", "networking/connectivity", "security", "media/content", "analytics/metrics data", "infrastructure-as-code"
 
-Fetch the **latest** information before citing specific numbers, API signatures, or configuration options. Do not rely on baked-in knowledge or these reference files alone.
+## Steps
 
-| Source | How to retrieve | Use for |
-|--------|----------------|---------|
-| Cloudflare docs | `cloudflare-docs` search tool or `https://developers.cloudflare.com/` | Limits, pricing, API reference, compatibility dates/flags |
-| Workers types | `npm pack @cloudflare/workers-types` or check `node_modules` | Type signatures, binding shapes, handler types |
-| Wrangler config schema | `node_modules/wrangler/config-schema.json` | Config fields, binding shapes, allowed values |
-| Product changelogs | `https://developers.cloudflare.com/changelog/` | Recent changes to limits, features, deprecations |
-
-When a reference file and the docs disagree, **trust the docs**. This is especially important for: numeric limits, pricing tiers, type signatures, and configuration options.
-
-## Quick Decision Trees
+1. Match the user's need to exactly one decision tree below. The arrow target (e.g. `workers/`) is the product slug.
 
 ### "I need feature flags"
 
@@ -134,6 +126,43 @@ Need analytics?
 ```
 Need IaC? → pulumi/ (Pulumi), terraform/ (Terraform), or api/ (REST API)
 ```
+
+2. Load the matching reference directory from the Product Index in `## Notes`: `references/<slug>/`.
+
+3. Before citing any specific number, API signature, or configuration option, fetch the **latest** information from a Retrieval Source. Do not rely on baked-in knowledge or these reference files alone:
+
+| Source | How to retrieve | Use for |
+|--------|----------------|---------|
+| Cloudflare docs | `cloudflare-docs` search tool or `https://developers.cloudflare.com/` | Limits, pricing, API reference, compatibility dates/flags |
+| Workers types | `npm pack @cloudflare/workers-types` or check `node_modules` | Type signatures, binding shapes, handler types |
+| Wrangler config schema | `node_modules/wrangler/config-schema.json` | Config fields, binding shapes, allowed values |
+| Product changelogs | `https://developers.cloudflare.com/changelog/` | Recent changes to limits, features, deprecations |
+
+4. If a reference file and the docs disagree, **trust the docs** — especially for: numeric limits, pricing tiers, type signatures, and configuration options.
+
+## Expected result
+
+- Exactly one product slug selected via a decision tree, and its `references/<slug>/` content loaded.
+- Every cited limit, price, type signature, or config option traces to a freshly fetched Retrieval Source, not pre-trained memory.
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Reference file contradicts developers.cloudflare.com | References are starting points, not source of truth | Trust the docs |
+| Cited limit/pricing/type is stale or wrong | Pre-trained knowledge of Cloudflare APIs, types, limits, and pricing may be outdated | Fetch from a Retrieval Source before citing |
+| Need matches no decision tree | Product not indexed here | Search `cloudflare-docs` tool or `https://developers.cloudflare.com/` |
+| Recent limit/feature/deprecation change missed | Reference files lag the platform | Check `https://developers.cloudflare.com/changelog/` |
+
+## Don't
+
+- Don't answer limits, pricing, API reference, or compatibility dates/flags from pre-trained knowledge — **prefer retrieval over pre-training**.
+- Don't treat this skill's reference files as source of truth when they disagree with the docs.
+- Don't skip the decision trees and guess a product from memory.
+
+## Notes
+
+Consolidated skill for building on the Cloudflare platform: decision trees find the right product, then load the detailed reference.
 
 ## Product Index
 

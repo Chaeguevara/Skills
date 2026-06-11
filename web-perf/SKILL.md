@@ -5,21 +5,14 @@ description: Analyzes web performance using Chrome DevTools MCP. Measures Core W
 
 # Web Performance Audit
 
-Your knowledge of web performance metrics, thresholds, and tooling APIs may be outdated. **Prefer retrieval over pre-training** when citing specific numbers or recommendations.
+## Trigger
 
-## Retrieval Sources
+- User asks to audit, profile, debug, or optimize page load performance, Lighthouse scores, or site speed
+- User mentions Core Web Vitals (LCP, INP, CLS), FCP, TBT, Speed Index, render-blocking resources, layout shifts, caching issues, or accessibility gaps
 
-| Source | How to retrieve | Use for |
-|--------|----------------|---------|
-| web.dev | `https://web.dev/articles/vitals` | Core Web Vitals thresholds, definitions |
-| Chrome DevTools docs | `https://developer.chrome.com/docs/devtools/performance` | Tooling APIs, trace analysis |
-| Lighthouse scoring | `https://developer.chrome.com/docs/lighthouse/performance/performance-scoring` | Score weights, metric thresholds |
+## Steps
 
-## FIRST: Verify MCP Tools Available
-
-**Run this before starting.** Try calling `navigate_page` or `performance_start_trace`. If unavailable, STOP—the chrome-devtools MCP server isn't configured.
-
-Ask the user to add this to their MCP config:
+1. **Verify MCP tools FIRST.** Try calling `navigate_page` or `performance_start_trace`. If unavailable, STOP — the chrome-devtools MCP server isn't configured. Ask the user to add this to their MCP config, then stop until it's added:
 
 ```json
 "chrome-devtools": {
@@ -28,29 +21,7 @@ Ask the user to add this to their MCP config:
 }
 ```
 
-## Key Guidelines
-
-- **Be assertive**: Verify claims by checking network requests, DOM, or codebase—then state findings definitively.
-- **Verify before recommending**: Confirm something is unused before suggesting removal.
-- **Quantify impact**: Use estimated savings from insights. Don't prioritize changes with 0ms impact.
-- **Skip non-issues**: If render-blocking resources have 0ms estimated impact, note but don't recommend action.
-- **Be specific**: Say "compress hero.png (450KB) to WebP" not "optimize images".
-- **Prioritize ruthlessly**: A site with 200ms LCP and 0 CLS is already excellent—say so.
-
-## Quick Reference
-
-| Task | Tool Call |
-|------|-----------|
-| Load page | `navigate_page(url: "...")` |
-| Start trace | `performance_start_trace(autoStop: true, reload: true)` |
-| Analyze insight | `performance_analyze_insight(insightSetId: "...", insightName: "...")` |
-| List requests | `list_network_requests(resourceTypes: ["Script", "Stylesheet", ...])` |
-| Request details | `get_network_request(reqid: <id>)` |
-| A11y snapshot | `take_snapshot(verbose: true)` |
-
-## Workflow
-
-Copy this checklist to track progress:
+2. **Copy this checklist** into your working notes and tick phases as you go:
 
 ```
 Audit Progress:
@@ -61,31 +32,18 @@ Audit Progress:
 - [ ] Phase 5: Codebase analysis (skip if third-party site)
 ```
 
-### Phase 1: Performance Trace
+3. **Phase 1 — Performance trace.**
+   a. `navigate_page(url: "<target-url>")`
+   b. Start a trace with reload to capture cold-load metrics: `performance_start_trace(autoStop: true, reload: true)`
+   c. Wait for trace completion, then retrieve results.
 
-1. Navigate to the target URL:
-   ```
-   navigate_page(url: "<target-url>")
-   ```
+4. **Phase 2 — Core Web Vitals analysis.** For each metric, call:
 
-2. Start a performance trace with reload to capture cold-load metrics:
-   ```
-   performance_start_trace(autoStop: true, reload: true)
-   ```
+```
+performance_analyze_insight(insightSetId: "<id-from-trace>", insightName: "LCPBreakdown")
+```
 
-3. Wait for trace completion, then retrieve results.
-
-**Troubleshooting:**
-- If trace returns empty or fails, verify the page loaded correctly with `navigate_page` first
-- If insight names don't match, inspect the trace response to list available insights
-
-### Phase 2: Core Web Vitals Analysis
-
-Use `performance_analyze_insight` to extract key metrics.
-
-**Note:** Insight names may vary across Chrome DevTools versions. If an insight name doesn't work, check the `insightSetId` from the trace response to discover available insights.
-
-Common insight names:
+Common insight names (names may vary across Chrome DevTools versions — if a name doesn't work, check the `insightSetId` from the trace response to discover available insights):
 
 | Metric | Insight Name | What to Look For |
 |--------|--------------|------------------|
@@ -95,12 +53,7 @@ Common insight names:
 | Document Latency | `DocumentLatency` | Server response time issues |
 | Network Dependencies | `NetworkRequestsDepGraph` | Request chains delaying critical resources |
 
-Example:
-```
-performance_analyze_insight(insightSetId: "<id-from-trace>", insightName: "LCPBreakdown")
-```
-
-**Key thresholds (good/needs-improvement/poor):**
+Rate each metric against these thresholds (good / needs-improvement / poor):
 - TTFB: < 800ms / < 1.8s / > 1.8s
 - FCP: < 1.8s / < 3s / > 3s
 - LCP: < 2.5s / < 4s / > 4s
@@ -109,49 +62,31 @@ performance_analyze_insight(insightSetId: "<id-from-trace>", insightName: "LCPBr
 - CLS: < 0.1 / < 0.25 / > 0.25
 - Speed Index: < 3.4s / < 5.8s / > 5.8s
 
-### Phase 3: Network Analysis
+5. **Phase 3 — Network analysis.** List all requests:
 
-List all network requests to identify optimization opportunities:
 ```
 list_network_requests(resourceTypes: ["Script", "Stylesheet", "Document", "Font", "Image"])
 ```
 
-**Look for:**
-
+Check each of these 6 items:
 1. **Render-blocking resources**: JS/CSS in `<head>` without `async`/`defer`/`media` attributes
 2. **Network chains**: Resources discovered late because they depend on other resources loading first (e.g., CSS imports, JS-loaded fonts)
 3. **Missing preloads**: Critical resources (fonts, hero images, key scripts) not preloaded
 4. **Caching issues**: Missing or weak `Cache-Control`, `ETag`, or `Last-Modified` headers
 5. **Large payloads**: Uncompressed or oversized JS/CSS bundles
-6. **Unused preconnects**: If flagged, verify by checking if ANY requests went to that origin. If zero requests, it's definitively unused—recommend removal. If requests exist but loaded late, the preconnect may still be valuable.
+6. **Unused preconnects**: If flagged, verify by checking if ANY requests went to that origin. If zero requests, it's definitively unused — recommend removal. If requests exist but loaded late, the preconnect may still be valuable.
 
-For detailed request info:
-```
-get_network_request(reqid: <id>)
-```
+For detailed request info: `get_network_request(reqid: <id>)`
 
-### Phase 4: Accessibility Snapshot
+6. **Phase 4 — Accessibility snapshot.** Run `take_snapshot(verbose: true)` and flag high-level gaps:
+   - Missing or duplicate ARIA IDs
+   - Elements with poor contrast ratios (check against WCAG AA: 4.5:1 for normal text, 3:1 for large text)
+   - Focus traps or missing focus indicators
+   - Interactive elements without accessible names
 
-Take an accessibility tree snapshot:
-```
-take_snapshot(verbose: true)
-```
+7. **Phase 5 — Codebase analysis.** Skip this phase entirely if auditing a third-party site without codebase access. Otherwise:
 
-**Flag high-level gaps:**
-- Missing or duplicate ARIA IDs
-- Elements with poor contrast ratios (check against WCAG AA: 4.5:1 for normal text, 3:1 for large text)
-- Focus traps or missing focus indicators
-- Interactive elements without accessible names
-
-## Phase 5: Codebase Analysis
-
-**Skip if auditing a third-party site without codebase access.**
-
-Analyze the codebase to understand where improvements can be made.
-
-### Detect Framework & Bundler
-
-Search for configuration files to identify the stack:
+   a. Detect framework & bundler by searching for config files (also check `package.json` for framework dependencies and build scripts):
 
 | Tool | Config Files |
 |------|--------------|
@@ -165,37 +100,75 @@ Search for configuration files to identify the stack:
 | SvelteKit | `svelte.config.js` |
 | Astro | `astro.config.mjs` |
 
-Also check `package.json` for framework dependencies and build scripts.
+   b. Tree-shaking & dead code:
+   - **Webpack**: check for `mode: 'production'`, `sideEffects` in package.json, `usedExports` optimization
+   - **Vite/Rollup**: tree-shaking enabled by default; check for `treeshake` options
+   - **Look for**: barrel files (`index.js` re-exports), large utility libraries imported wholesale (lodash, moment)
 
-### Tree-Shaking & Dead Code
+   c. Unused JS/CSS:
+   - Check for CSS-in-JS vs. static CSS extraction
+   - Look for PurgeCSS/UnCSS configuration (Tailwind's `content` config)
+   - Identify dynamic imports vs. eager loading
 
-- **Webpack**: Check for `mode: 'production'`, `sideEffects` in package.json, `usedExports` optimization
-- **Vite/Rollup**: Tree-shaking enabled by default; check for `treeshake` options
-- **Look for**: Barrel files (`index.js` re-exports), large utility libraries imported wholesale (lodash, moment)
+   d. Polyfills:
+   - Check for `@babel/preset-env` targets and `useBuiltIns` setting
+   - Look for `core-js` imports (often oversized)
+   - Check `browserslist` config for overly broad targeting
 
-### Unused JS/CSS
+   e. Compression & minification:
+   - Check for `terser`, `esbuild`, or `swc` minification
+   - Look for gzip/brotli compression in build output or server config
+   - Check for source maps in production builds (should be external or disabled)
 
-- Check for CSS-in-JS vs. static CSS extraction
-- Look for PurgeCSS/UnCSS configuration (Tailwind's `content` config)
-- Identify dynamic imports vs. eager loading
+8. **Output the report** in exactly this format:
+   1. **Core Web Vitals Summary** — table with metric, value, and rating (good/needs-improvement/poor)
+   2. **Top Issues** — prioritized list of problems with estimated impact (high/medium/low)
+   3. **Recommendations** — specific, actionable fixes with code snippets or config changes
+   4. **Codebase Findings** — framework/bundler detected, optimization opportunities (omit if no codebase access)
 
-### Polyfills
+## Expected result
 
-- Check for `@babel/preset-env` targets and `useBuiltIns` setting
-- Look for `core-js` imports (often oversized)
-- Check `browserslist` config for overly broad targeting
+- All applicable checklist phases ticked
+- Every Core Web Vitals metric has a measured value AND a rating from the Step 4 thresholds
+- Every recommendation has a quantified estimated impact; nothing with 0ms impact is recommended
+- Report follows the 4-section Step 8 format
 
-### Compression & Minification
+## Failure table
 
-- Check for `terser`, `esbuild`, or `swc` minification
-- Look for gzip/brotli compression in build output or server config
-- Check for source maps in production builds (should be external or disabled)
+| Symptom | Cause | Fix |
+|---|---|---|
+| `navigate_page` / `performance_start_trace` unavailable | chrome-devtools MCP server not configured | Give the user the Step 1 MCP config JSON and stop |
+| Trace returns empty or fails | Page didn't load correctly | Re-run `navigate_page` first, verify load, then retrace |
+| Insight name not found | Names vary across Chrome DevTools versions | Inspect the trace response / `insightSetId` to list available insights |
+| "Unused preconnect" flagged | Origin may still receive late requests | Count requests to that origin: zero = definitively unused, recommend removal; late requests = preconnect may still be valuable |
 
-## Output Format
+## Don't
 
-Present findings as:
+- Don't cite metric numbers or recommendations from pre-trained knowledge — your knowledge of web performance metrics, thresholds, and tooling APIs may be outdated. **Prefer retrieval over pre-training**; use the Notes retrieval sources.
+- Don't recommend removing something before verifying it is actually unused.
+- Don't prioritize changes with 0ms estimated impact. If render-blocking resources have 0ms estimated impact, note but don't recommend action.
+- Don't say "optimize images" — say "compress hero.png (450KB) to WebP". Be specific.
+- Don't pile on issues for an already-excellent site — a site with 200ms LCP and 0 CLS is already excellent; say so. Prioritize ruthlessly.
+- Don't hedge — verify claims by checking network requests, DOM, or codebase, then state findings definitively. Be assertive.
+- Don't run Phase 5 on a third-party site without codebase access.
 
-1. **Core Web Vitals Summary** - Table with metric, value, and rating (good/needs-improvement/poor)
-2. **Top Issues** - Prioritized list of problems with estimated impact (high/medium/low)
-3. **Recommendations** - Specific, actionable fixes with code snippets or config changes
-4. **Codebase Findings** - Framework/bundler detected, optimization opportunities (omit if no codebase access)
+## Notes
+
+Retrieval sources:
+
+| Source | How to retrieve | Use for |
+|--------|----------------|---------|
+| web.dev | `https://web.dev/articles/vitals` | Core Web Vitals thresholds, definitions |
+| Chrome DevTools docs | `https://developer.chrome.com/docs/devtools/performance` | Tooling APIs, trace analysis |
+| Lighthouse scoring | `https://developer.chrome.com/docs/lighthouse/performance/performance-scoring` | Score weights, metric thresholds |
+
+Quick tool reference:
+
+| Task | Tool Call |
+|------|-----------|
+| Load page | `navigate_page(url: "...")` |
+| Start trace | `performance_start_trace(autoStop: true, reload: true)` |
+| Analyze insight | `performance_analyze_insight(insightSetId: "...", insightName: "...")` |
+| List requests | `list_network_requests(resourceTypes: ["Script", "Stylesheet", ...])` |
+| Request details | `get_network_request(reqid: <id>)` |
+| A11y snapshot | `take_snapshot(verbose: true)` |

@@ -6,22 +6,17 @@ disable-model-invocation: false
 
 # Next.js 16 + Turbopack + browserslist
 
-## The trap
+## Trigger
 
-Putting `browserslist` in `package.json` does NOT take effect for Next.js 16 + Turbopack production builds. SWC's transform pipeline reads from a different resolution path than Webpack used to.
+- Lighthouse "Legacy JavaScript" insight flags these polyfills (~14 KB) despite a `browserslist` field in `package.json`:
+  `Array.prototype.at`, `Array.prototype.flat`, `Array.prototype.flatMap`, `Object.fromEntries`, `Object.hasOwn`, `String.prototype.trimStart`, `String.prototype.trimEnd`
+- Project is Next.js 16+ built with Turbopack.
+- All of these are Baseline-supported (Chrome 88+, Safari 14+) — not needed for any modern target.
 
-Symptom: Lighthouse "Legacy JavaScript" insight keeps flagging the same polyfills (~14 KB):
-- `Array.prototype.at`
-- `Array.prototype.flat`
-- `Array.prototype.flatMap`
-- `Object.fromEntries`
-- `Object.hasOwn`
-- `String.prototype.trimStart`
-- `String.prototype.trimEnd`
+## Steps
 
-These are all Baseline-supported (Chrome 88+, Safari 14+) — not needed for any modern target.
-
-## Fix: use a `.browserslistrc` file
+1. Root cause: `browserslist` in `package.json` does NOT take effect for Next.js 16 + Turbopack production builds — SWC's transform pipeline reads from a different resolution path than Webpack used to. The `package.json` field gets ignored in some Next 16 build paths; a standalone file is read reliably by SWC during Turbopack builds.
+2. Create `.browserslistrc` at repo root with exactly:
 
 ```
 # .browserslistrc — at repo root
@@ -33,13 +28,8 @@ iOS >= 14
 not dead
 ```
 
-A standalone file is read reliably by SWC during Turbopack builds. The `package.json` field gets ignored in some Next 16 build paths.
-
-## Do NOT bump targets too aggressively
-
-Tempting to set `Chrome >= 100, Safari >= 16` etc. Don't — Korean / Japanese mobile users still have older Safari. The targets above (Chrome 88 / Safari 14, mid-2020) cover ~98% of real users while dropping the major polyfills.
-
-## Verify
+3. Do NOT bump targets higher (e.g. `Chrome >= 100, Safari >= 16`) — Korean / Japanese mobile users still have older Safari. The targets above (Chrome 88 / Safari 14, mid-2020) cover ~98% of real users while dropping the major polyfills.
+4. Rebuild, then verify:
 
 ```bash
 # After build, check the "framework" or "main" chunk for polyfills
@@ -49,19 +39,32 @@ grep -lE 'Array\.prototype\.at|Object\.fromEntries|Object\.hasOwn' .next/static/
 # Lighthouse: "Legacy JavaScript" insight should not flag them
 ```
 
-If a chunk still has them after the change, also check `next.config.ts` — if you have a custom `webpack` config that overrides target, that wins over browserslist.
+5. Or run the bundled checker (greps built chunks for legacy method polyfills, reports which chunk has them):
 
-## Related: don't transpile node_modules
+```bash
+bash ~/.claude/skills/nextjs-browserslist-turbopack/scripts/check-polyfills.sh /path/to/project
+```
 
-Some projects ship polyfills because a dependency is pre-transpiled to ES5. Look for:
-- A package that publishes `dist/` already transpiled (unusual but it happens — e.g. older charting libs)
-- A `swcLoader` or babel config that explicitly transpiles node_modules
+## Expected result
 
-By default Next does not transpile dependencies. If a dep is the source of polyfills, contact the maintainer or import a leaner alt.
+- The grep in step 4 prints nothing (no chunk contains the polyfill markers).
+- Lighthouse "Legacy JavaScript" no longer flags the listed methods; ~14 KB removed from the bundle.
 
-## More
+## Failure table
 
-- `scripts/check-polyfills.sh` — grep built chunks for legacy method polyfills, report which chunk has them
-  ```bash
-  bash ~/.claude/skills/nextjs-browserslist-turbopack/scripts/check-polyfills.sh /path/to/project
-  ```
+| Symptom | Cause | Fix |
+|---|---|---|
+| Polyfills persist after adding `.browserslistrc` | Custom `webpack` config in `next.config.ts` overrides target — it wins over browserslist | Remove/align the webpack target override |
+| Polyfills come from one chunk only | A dependency publishes `dist/` already transpiled to ES5 (unusual but happens — e.g. older charting libs) | Contact the maintainer or import a leaner alt |
+| node_modules get transpiled | A `swcLoader` or babel config explicitly transpiles node_modules (by default Next does not transpile dependencies) | Remove that config |
+| browserslist "set" but ignored | It lives in `package.json` | Move to standalone `.browserslistrc` (step 2) |
+
+## Don't
+
+- ❌ Put `browserslist` in `package.json` and assume Turbopack reads it
+- ❌ Bump targets to `Chrome >= 100` / `Safari >= 16` — drops real Korean/Japanese mobile users
+- ❌ Skip the post-build grep — config without verification proves nothing
+
+## Notes
+
+- `scripts/check-polyfills.sh` — grep built chunks for legacy method polyfills, report which chunk has them.

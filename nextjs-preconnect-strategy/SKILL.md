@@ -6,15 +6,19 @@ disable-model-invocation: false
 
 # preconnect strategy
 
-## Rules
+## Trigger
 
-1. **Max 4 preconnects per page.** Lighthouse warns above 4. Each preconnect costs a TCP+TLS handshake speculatively.
-2. **Only preconnect to origins the page WILL request.** "Unused preconnect" is the most common Lighthouse warning here.
-3. **Preconnect for resources on the LCP critical path; dns-prefetch for everything else.** preconnect = full handshake (~150ms savings). dns-prefetch = DNS lookup only (~30ms savings, but cheap).
+- Adding `<link rel="preconnect">` to a Next.js App Router site.
+- Lighthouse warnings: "Unused preconnect", "Avoid more than 4 preconnects", or "Unused preconnect. Check that the crossorigin attribute is used properly."
+- 3rd-party scripts (Kakao SDK, AdSense, GA, Stripe, etc.) need handshake-cost optimization.
 
-## Where to put them
+## Steps
 
-`<link rel="preconnect">` in App Router:
+1. Apply three fixed rules:
+   1. **Max 4 preconnects per page.** Lighthouse warns above 4. Each preconnect costs a TCP+TLS handshake speculatively.
+   2. **Only preconnect to origins the page WILL request.** "Unused preconnect" is the most common Lighthouse warning here.
+   3. **Preconnect for resources on the LCP critical path; dns-prefetch for everything else.** preconnect = full handshake (~150ms savings); dns-prefetch = DNS lookup only (~30ms savings, but cheap).
+2. Place each hint per this table:
 
 | Resource | Used on every page? | Where to put hint |
 |---|---|---|
@@ -24,9 +28,8 @@ disable-model-invocation: false
 | CDN for tiles / images | Only when used | Per-page or page-group layout |
 | Stripe / payment | Only on checkout | Checkout page only |
 
-## Per-page preconnect in App Router
-
-Yes, you can put `<link>` directly in a page component — Next 14+ hoists it to `<head>`:
+   Root `app/layout.tsx` `<head>` is fine for site-wide origins (analytics, AdSense). Putting per-route origins there (e.g. Kakao SDK on a non-map landing page) wastes the handshake AND triggers "Unused preconnect".
+3. Per-page preconnect: put `<link>` directly in the page component — Next 14+ hoists it to `<head>`. Works in client components' JSX too:
 
 ```tsx
 // app/maps/page.tsx (server component)
@@ -41,34 +44,7 @@ export default function MapPage() {
 }
 ```
 
-For client components, the same works inside JSX. The `crossOrigin="anonymous"` is required for fonts and many SDK assets — match what the actual `<script crossorigin>` uses.
-
-## What about `<head>` in app/layout.tsx?
-
-It's fine for site-wide origins (analytics, AdSense). But putting per-route origins there (e.g. Kakao SDK on a non-map landing page) wastes the handshake AND triggers Lighthouse's "Unused preconnect" warning.
-
-## dns-prefetch as a cheap fallback
-
-When you're unsure whether the user will hit an origin, use dns-prefetch — costs almost nothing, just resolves DNS in advance.
-
-```tsx
-<link rel="dns-prefetch" href="https://maybe-used.example.com" />
-```
-
-Use cases:
-- Origins used on a sub-page the user might navigate to
-- 3rd-party scripts loaded with `lazyOnload` strategy (their fetch happens late; just dns-prefetch is enough)
-
-## Common mistakes
-
-- ❌ Preconnecting to your own domain (e.g. `<link rel="preconnect" href="/">`) — browsers already keep this connection warm
-- ❌ Adding 5-6 preconnects "just in case" — Lighthouse penalizes; some browsers limit total speculative connections
-- ❌ Forgetting `crossOrigin="anonymous"` — for CORS-required resources, the preconnect doesn't apply
-- ❌ Putting Kakao/Maps preconnect in root layout when only one route uses the map
-
-## crossorigin mismatch — the silent killer
-
-The most subtle bug: **preconnect's `crossorigin` attribute MUST match how the actual resource request is made**, otherwise the browser opens a SECOND connection and your preconnect was wasted.
+4. Match `crossorigin` EXACTLY — the silent killer: **preconnect's `crossorigin` attribute MUST match how the actual resource request is made**, otherwise the browser opens a SECOND connection and your preconnect was wasted. Before adding `crossOrigin="anonymous"`, find a real network request to that origin and look at its `crossorigin` attribute / `Sec-Fetch-Mode` header; match exactly. `crossOrigin="anonymous"` is required for fonts and many SDK assets — match what the actual `<script crossorigin>` uses.
 
 | Resource type | Actual fetch behavior | Required preconnect |
 |---|---|---|
@@ -79,11 +55,7 @@ The most subtle bug: **preconnect's `crossorigin` attribute MUST match how the a
 | `next/font/google` woff2 | always `crossorigin="anonymous"` | `<link rel="preconnect" crossOrigin="anonymous">` |
 | AdSense `adsbygoogle.js` | always `crossorigin="anonymous"` (required) | `<link rel="preconnect" crossOrigin="anonymous">` |
 
-Lighthouse reports this as **"Unused preconnect. Check that the crossorigin attribute is used properly."** even though the origin is correct.
-
-### Real-world example (Kakao Map)
-
-Kakao Maps SDK script is loaded WITHOUT crossorigin (the SDK loader appends a plain `<script src="...">`). Tile PNGs are also fetched without crossorigin. So:
+   Real-world example (Kakao Map): the SDK loader appends a plain `<script src="...">` WITHOUT crossorigin; tile PNGs are also fetched without crossorigin. So:
 
 ```tsx
 // ❌ Wasted preconnect — mismatch
@@ -96,17 +68,14 @@ Kakao Maps SDK script is loaded WITHOUT crossorigin (the SDK loader appends a pl
 <link rel="preconnect" href="https://mts.daumcdn.net" />
 ```
 
-### How to verify
+5. For uncertain origins, use dns-prefetch — costs almost nothing, just resolves DNS in advance:
 
-1. **Lighthouse "Preconnected origins" insight** — flagged as "Unused preconnect" if mismatch
-2. **DevTools Network tab** — first request to the origin should show `Connection: 0ms` (already established). If it shows full handshake (DNS+TLS), preconnect didn't work.
-3. **`Connection: keep-alive`** alone isn't enough — the connection must be opened on the SAME origin AND the SAME credentials mode.
+```tsx
+<link rel="dns-prefetch" href="https://maybe-used.example.com" />
+```
 
-### Quick check
-
-Before adding `crossOrigin="anonymous"`, find a real network request to that origin and look at its `crossorigin` attribute / `Sec-Fetch-Mode` header. Match exactly.
-
-## Verify
+   Use cases: origins used on a sub-page the user might navigate to; 3rd-party scripts loaded with `lazyOnload` strategy (their fetch happens late; just dns-prefetch is enough).
+6. Verify:
 
 ```bash
 # Lighthouse insights:
@@ -118,3 +87,26 @@ Before adding `crossOrigin="anonymous"`, find a real network request to that ori
 # Connection time for preconnected origin's first request should be ~0ms
 # (DNS+TLS already done before request)
 ```
+
+## Expected result
+
+- ≤ 4 preconnects per page; every one used by that page.
+- DevTools Network: first request to each preconnected origin shows `Connection: 0ms` (already established).
+- Lighthouse "Preconnected origins" lists only used origins; no "Unused preconnect" warnings.
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| "Unused preconnect. Check that the crossorigin attribute is used properly." (origin IS correct) | crossorigin mismatch between hint and actual request | Match per step 4 table |
+| First request shows full handshake (DNS+TLS) despite preconnect | Mismatch opened a second connection — connection must be SAME origin AND SAME credentials mode (`Connection: keep-alive` alone isn't enough) | Match crossorigin exactly |
+| "Unused preconnect" on some routes | Per-route origin (e.g. Kakao SDK) hinted in root layout | Move hint to the page that uses it |
+| "Avoid more than 4 preconnects" | Too many speculative hints | Demote non-LCP-critical ones to dns-prefetch |
+
+## Don't
+
+- ❌ Preconnecting to your own domain (e.g. `<link rel="preconnect" href="/">`) — browsers already keep this connection warm
+- ❌ Adding 5-6 preconnects "just in case" — Lighthouse penalizes; some browsers limit total speculative connections
+- ❌ Forgetting `crossOrigin="anonymous"` — for CORS-required resources, the preconnect doesn't apply
+- ❌ Putting Kakao/Maps preconnect in root layout when only one route uses the map
+- ❌ Adding `crossOrigin="anonymous"` reflexively without checking the actual request's mode

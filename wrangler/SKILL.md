@@ -5,11 +5,15 @@ description: Cloudflare Workers CLI for deploying, developing, and managing Work
 
 # Wrangler CLI
 
-Your knowledge of Wrangler CLI flags, config fields, and subcommands may be outdated. **Prefer retrieval over pre-training** for any Wrangler task.
+## Trigger
 
-## Retrieval Sources
+- About to run any `wrangler ...` command, or writing/reviewing `wrangler.jsonc` / `wrangler.toml`.
+- Task touches Workers, KV, R2, D1, Vectorize, Hyperdrive, Workers AI, Containers, Queues, Workflows, Pipelines, Secrets Store, Pages deployment, tailing logs, or Vitest testing of Workers.
+- Errors seen: `command not found: wrangler`, auth errors, startup time limit exceeded, type errors after config change, binding undefined in Worker, local storage not persisting.
 
-Fetch the **latest** information before writing or reviewing Wrangler commands and config. Do not rely on baked-in knowledge for CLI flags, config fields, or binding shapes.
+## Steps
+
+1. Your knowledge of Wrangler CLI flags, config fields, and subcommands may be outdated. **Prefer retrieval over pre-training**: fetch the **latest** information before writing or reviewing Wrangler commands and config. Do not rely on baked-in knowledge for CLI flags, config fields, or binding shapes:
 
 | Source | How to retrieve | Use for |
 |--------|----------------|---------|
@@ -17,32 +21,19 @@ Fetch the **latest** information before writing or reviewing Wrangler commands a
 | Wrangler config schema | `node_modules/wrangler/config-schema.json` | Config fields, binding shapes, allowed values |
 | Cloudflare docs | Search tool or `https://developers.cloudflare.com/workers/` | API reference, compatibility dates/flags |
 
-## FIRST: Check if Wrangler is installed, and if not, install it
-
-Check if Wrangler is installed by running:
+2. Check if Wrangler is installed:
 
 ```bash
 wrangler --version  # Requires v4.x+
 ```
 
-If Wrangler is not installed, you should install it by running:
+If not installed:
 
 ```bash
 npm install -D wrangler@latest
 ```
 
-Wherever possible, you should use Wrangler instead of manually constructing API requests.
-
-## Key Guidelines
-
-- **Use `wrangler.jsonc`**: Prefer JSON config over TOML. Newer features are JSON-only.
-- **Set `compatibility_date`**: Use a recent date (within 30 days). Check https://developers.cloudflare.com/workers/configuration/compatibility-dates/
-- **Generate types after config changes**: Run `wrangler types` to update TypeScript bindings.
-- **Local dev defaults to local storage**: Bindings use local simulation unless `remote: true`.
-- **Profile Worker startup**: Run `wrangler check startup` to measure startup time and detect scripts that exceed the startup time limit.
-- **Use environments for staging/prod**: Define `env.staging` and `env.production` in config.
-
-## Quick Start: New Worker
+3. New project only — initialize:
 
 ```bash
 # Initialize new project
@@ -52,24 +43,7 @@ npx wrangler init my-worker
 npx create-cloudflare@latest my-app
 ```
 
-## Quick Reference: Core Commands
-
-| Task | Command |
-|------|---------|
-| Start local dev server | `wrangler dev` |
-| Deploy to Cloudflare | `wrangler deploy` |
-| Deploy dry run | `wrangler deploy --dry-run` |
-| Generate TypeScript types | `wrangler types` |
-| Profile Worker startup time | `wrangler check startup` |
-| View live logs | `wrangler tail` |
-| Delete Worker | `wrangler delete` |
-| Auth status | `wrangler whoami` |
-
----
-
-## Configuration (wrangler.jsonc)
-
-### Minimal Config
+4. Write or verify config in `wrangler.jsonc` (prefer JSON over TOML — newer features are JSON-only). Set `compatibility_date` to a recent date (within 30 days; check https://developers.cloudflare.com/workers/configuration/compatibility-dates/). Minimal config:
 
 ```jsonc
 {
@@ -80,7 +54,7 @@ npx create-cloudflare@latest my-app
 }
 ```
 
-### Full Config with Bindings
+Full config with bindings:
 
 ```jsonc
 {
@@ -145,7 +119,7 @@ npx create-cloudflare@latest my-app
 }
 ```
 
-### Generate Types from Config
+5. After every config change, regenerate TypeScript bindings:
 
 ```bash
 # Generate worker-configuration.d.ts
@@ -158,11 +132,70 @@ wrangler types ./src/env.d.ts
 wrangler types --check
 ```
 
----
+6. Pick the exact command for the task. Core commands:
 
-## Local Development
+| Task | Command |
+|------|---------|
+| Start local dev server | `wrangler dev` |
+| Deploy to Cloudflare | `wrangler deploy` |
+| Deploy dry run | `wrangler deploy --dry-run` |
+| Generate TypeScript types | `wrangler types` |
+| Profile Worker startup time | `wrangler check startup` |
+| View live logs | `wrangler tail` |
+| Delete Worker | `wrangler delete` |
+| Auth status | `wrangler whoami` |
 
-### Start Dev Server
+For every other task, copy the command verbatim from the matching subsection of **Notes — command reference** below (Local Development / Deployment & Secrets / Versions & Rollback / KV / R2 / D1 / Vectorize / Hyperdrive / Workers AI / Queues / Containers / Workflows / Pipelines / Secrets Store / Pages / Observability / Testing / Debug). Substitute only `<PLACEHOLDER>` values and resource names. Wherever possible, use Wrangler instead of manually constructing API requests.
+
+7. Test locally first: run `wrangler dev` with local bindings before deploying. Local dev defaults to local storage simulation; bindings hit real resources only with `remote: true`.
+
+8. Before a major deploy, run `wrangler deploy --dry-run` to validate without deploying, then `wrangler deploy`.
+
+## Expected result
+
+- `wrangler --version` prints v4.x or later.
+- `wrangler whoami` shows an authenticated account.
+- `wrangler types` writes `worker-configuration.d.ts` and `wrangler types --check` passes in CI.
+- `wrangler dev` serves on http://localhost:8787 by default using local storage simulation (state under `.wrangler/state`).
+- `wrangler deploy --dry-run` validates with no errors; `wrangler deploy` succeeds.
+- Bindings resolve in the Worker — names match config exactly.
+- `wrangler check startup` reports startup time within the limit.
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `command not found: wrangler` | Wrangler not installed | Install: `npm install -D wrangler` |
+| Auth errors | Not logged in | Run `wrangler login` |
+| Startup time limit exceeded | Worker script startup too slow | Run `wrangler check startup` to profile startup and generate CPU profiles |
+| Type errors after config change | Generated types are stale | Run `wrangler types` |
+| Local storage not persisting | Local state directory missing/wrong | Check `.wrangler/state` directory |
+| Binding undefined in Worker | Binding name mismatch | Verify binding name matches config exactly |
+| Workers AI billed during local dev | Workers AI always runs remotely | Expected — it incurs usage charges even in local dev |
+
+## Don't
+
+- **Never pass secret values as command arguments or pipe them via `echo`.** Use the interactive prompt (preferred), pipe from a file, or use `wrangler secret bulk`. Never output, log, or hardcode secret values in commands.
+- Don't commit secrets to config or version control — use `.dev.vars` for local secrets, and do not commit the `secret bulk` JSON file (`secrets.json`).
+- Don't hardcode container registry credentials in commands — use environment variables.
+- Don't write new config in TOML — prefer `wrangler.jsonc`; newer features are JSON-only.
+- Don't manually construct Cloudflare API requests when a wrangler command exists.
+- Don't run a major deploy without `wrangler deploy --dry-run` first.
+- Don't let `compatibility_date` go stale — keep it within 30 days on new projects; update quarterly on existing ones to get new runtime features.
+- Don't rely on baked-in knowledge of flags/config fields — retrieve the latest docs/schema first (Step 1).
+
+## Notes
+
+Best practices:
+
+1. **Version control `wrangler.jsonc`**: Treat as source of truth for Worker config.
+2. **Use automatic provisioning**: Omit resource IDs for auto-creation on deploy.
+3. **Run `wrangler types` in CI**: Add to build step to catch binding mismatches.
+4. **Use environments for staging/prod**: Define `env.staging` and `env.production` in config; deploy/dev with `--env staging`.
+
+### Notes — command reference
+
+#### Local Development
 
 ```bash
 # Local mode (default) - uses local storage simulation
@@ -188,9 +221,7 @@ wrangler dev --test-scheduled
 # Then visit: http://localhost:8787/__scheduled
 ```
 
-### Remote Bindings for Local Dev
-
-Use `remote: true` in binding config to connect to real resources while running locally:
+Remote bindings for local dev — use `remote: true` in binding config to connect to real resources while running locally:
 
 ```jsonc
 {
@@ -206,20 +237,14 @@ Use `remote: true` in binding config to connect to real resources while running 
 
 **Recommended remote bindings**: AI (required), Vectorize, Browser Rendering, mTLS, Images.
 
-### Local Secrets
-
-Create `.dev.vars` for local development secrets:
+Local secrets — create `.dev.vars`:
 
 ```
 API_KEY=local-dev-key
 DATABASE_URL=postgres://localhost:5432/dev
 ```
 
----
-
-## Deployment
-
-### Deploy Worker
+#### Deployment & Secrets
 
 ```bash
 # Deploy to production
@@ -238,12 +263,6 @@ wrangler deploy --keep-vars
 wrangler deploy --minify
 ```
 
-### Manage Secrets
-
-> **Security**: Never pass secret values as command arguments or pipe them via `echo`.
-> Use the interactive prompt (preferred), pipe from a file, or use `secret bulk`.
-> Never output, log, or hardcode secret values in commands.
-
 ```bash
 # Set secret — interactive prompt (preferred, wrangler will ask for the value securely)
 wrangler secret put API_KEY
@@ -261,7 +280,7 @@ wrangler secret delete API_KEY
 wrangler secret bulk secrets.json
 ```
 
-### Versions and Rollback
+#### Versions & Rollback
 
 ```bash
 # List recent versions
@@ -277,11 +296,7 @@ wrangler rollback
 wrangler rollback <VERSION_ID>
 ```
 
----
-
-## KV (Key-Value Store)
-
-### Manage Namespaces
+#### KV (Key-Value Store)
 
 ```bash
 # Create namespace
@@ -292,11 +307,7 @@ wrangler kv namespace list
 
 # Delete namespace
 wrangler kv namespace delete --namespace-id <ID>
-```
 
-### Manage Keys
-
-```bash
 # Put value
 wrangler kv key put --namespace-id <ID> "key" "value"
 
@@ -316,7 +327,7 @@ wrangler kv key delete --namespace-id <ID> "key"
 wrangler kv bulk put --namespace-id <ID> data.json
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -326,11 +337,7 @@ wrangler kv bulk put --namespace-id <ID> data.json
 }
 ```
 
----
-
-## R2 (Object Storage)
-
-### Manage Buckets
+#### R2 (Object Storage)
 
 ```bash
 # Create bucket
@@ -347,11 +354,7 @@ wrangler r2 bucket info my-bucket
 
 # Delete bucket
 wrangler r2 bucket delete my-bucket
-```
 
-### Manage Objects
-
-```bash
 # Upload object
 wrangler r2 object put my-bucket/path/file.txt --file ./local-file.txt
 
@@ -362,7 +365,7 @@ wrangler r2 object get my-bucket/path/file.txt
 wrangler r2 object delete my-bucket/path/file.txt
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -372,11 +375,7 @@ wrangler r2 object delete my-bucket/path/file.txt
 }
 ```
 
----
-
-## D1 (SQL Database)
-
-### Manage Databases
+#### D1 (SQL Database)
 
 ```bash
 # Create database
@@ -393,11 +392,7 @@ wrangler d1 info my-database
 
 # Delete database
 wrangler d1 delete my-database
-```
 
-### Execute SQL
-
-```bash
 # Execute SQL command (remote)
 wrangler d1 execute my-database --remote --command "SELECT * FROM users"
 
@@ -406,11 +401,7 @@ wrangler d1 execute my-database --remote --file ./schema.sql
 
 # Execute locally
 wrangler d1 execute my-database --local --command "SELECT * FROM users"
-```
 
-### Migrations
-
-```bash
 # Create migration
 wrangler d1 migrations create my-database create_users_table
 
@@ -422,11 +413,7 @@ wrangler d1 migrations apply my-database --local
 
 # Apply migrations to remote
 wrangler d1 migrations apply my-database --remote
-```
 
-### Export/Backup
-
-```bash
 # Export schema and data
 wrangler d1 export my-database --remote --output backup.sql
 
@@ -434,7 +421,7 @@ wrangler d1 export my-database --remote --output backup.sql
 wrangler d1 export my-database --remote --output schema.sql --no-data
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -449,11 +436,7 @@ wrangler d1 export my-database --remote --output schema.sql --no-data
 }
 ```
 
----
-
-## Vectorize (Vector Database)
-
-### Manage Indexes
+#### Vectorize (Vector Database)
 
 ```bash
 # Create index with dimensions
@@ -470,11 +453,7 @@ wrangler vectorize get my-index
 
 # Delete index
 wrangler vectorize delete my-index
-```
 
-### Manage Vectors
-
-```bash
 # Insert vectors from NDJSON file
 wrangler vectorize insert my-index --file vectors.ndjson
 
@@ -482,7 +461,7 @@ wrangler vectorize insert my-index --file vectors.ndjson
 wrangler vectorize query my-index --vector "[0.1, 0.2, ...]" --top-k 10
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -492,11 +471,7 @@ wrangler vectorize query my-index --vector "[0.1, 0.2, ...]" --top-k 10
 }
 ```
 
----
-
-## Hyperdrive (Database Accelerator)
-
-### Manage Configs
+#### Hyperdrive (Database Accelerator)
 
 ```bash
 # Create config
@@ -525,7 +500,7 @@ wrangler hyperdrive update <HYPERDRIVE_ID> \
 wrangler hyperdrive delete <HYPERDRIVE_ID>
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -536,11 +511,7 @@ wrangler hyperdrive delete <HYPERDRIVE_ID>
 }
 ```
 
----
-
-## Workers AI
-
-### List Models
+#### Workers AI
 
 ```bash
 # List available models
@@ -550,7 +521,7 @@ wrangler ai models
 wrangler ai finetune list
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -560,11 +531,7 @@ wrangler ai finetune list
 
 **Note**: Workers AI always runs remotely and incurs usage charges even in local dev.
 
----
-
-## Queues
-
-### Manage Queues
+#### Queues
 
 ```bash
 # Create queue
@@ -583,7 +550,7 @@ wrangler queues consumer add my-queue my-worker
 wrangler queues consumer remove my-queue my-worker
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -602,11 +569,7 @@ wrangler queues consumer remove my-queue my-worker
 }
 ```
 
----
-
-## Containers
-
-### Build and Push Images
+#### Containers
 
 ```bash
 # Build container image
@@ -617,11 +580,7 @@ wrangler containers build -t my-app:latest . --push
 
 # Push existing image to Cloudflare registry
 wrangler containers push my-app:latest
-```
 
-### Manage Containers
-
-```bash
 # List containers
 wrangler containers list
 
@@ -630,11 +589,7 @@ wrangler containers info <CONTAINER_ID>
 
 # Delete container
 wrangler containers delete <CONTAINER_ID>
-```
 
-### Manage Images
-
-```bash
 # List images in registry
 wrangler containers images list
 
@@ -642,9 +597,7 @@ wrangler containers images list
 wrangler containers images delete my-app:latest
 ```
 
-### Manage External Registries
-
-> **Security**: Never hardcode registry credentials in commands. Use environment variables.
+External registries (**Security**: never hardcode registry credentials in commands — use environment variables):
 
 ```bash
 # List configured registries
@@ -662,11 +615,7 @@ wrangler containers registries configure <DOMAIN> \
 wrangler containers registries delete <DOMAIN>
 ```
 
----
-
-## Workflows
-
-### Manage Workflows
+#### Workflows
 
 ```bash
 # List workflows
@@ -683,11 +632,7 @@ wrangler workflows trigger my-workflow --params '{"key": "value"}'
 
 # Delete workflow
 wrangler workflows delete my-workflow
-```
 
-### Manage Workflow Instances
-
-```bash
 # List instances
 wrangler workflows instances list my-workflow
 
@@ -698,7 +643,7 @@ wrangler workflows instances describe my-workflow <INSTANCE_ID>
 wrangler workflows instances terminate my-workflow <INSTANCE_ID>
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -712,11 +657,7 @@ wrangler workflows instances terminate my-workflow <INSTANCE_ID>
 }
 ```
 
----
-
-## Pipelines
-
-### Manage Pipelines
+#### Pipelines
 
 ```bash
 # Create pipeline
@@ -735,7 +676,7 @@ wrangler pipelines update my-pipeline --batch-max-mb 100
 wrangler pipelines delete my-pipeline
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -745,11 +686,7 @@ wrangler pipelines delete my-pipeline
 }
 ```
 
----
-
-## Secrets Store
-
-### Manage Stores
+#### Secrets Store
 
 ```bash
 # Create store
@@ -760,11 +697,7 @@ wrangler secrets-store store list
 
 # Delete store
 wrangler secrets-store store delete <STORE_ID>
-```
 
-### Manage Secrets in Store
-
-```bash
 # Add secret to store
 wrangler secrets-store secret put <STORE_ID> my-secret
 
@@ -778,7 +711,7 @@ wrangler secrets-store secret get <STORE_ID> my-secret
 wrangler secrets-store secret delete <STORE_ID> my-secret
 ```
 
-### Config Binding
+Config binding:
 
 ```jsonc
 {
@@ -792,9 +725,7 @@ wrangler secrets-store secret delete <STORE_ID> my-secret
 }
 ```
 
----
-
-## Pages (Frontend Deployment)
+#### Pages (Frontend Deployment)
 
 ```bash
 # Create Pages project
@@ -810,11 +741,7 @@ wrangler pages deploy ./dist --branch main
 wrangler pages deployment list --project-name my-site
 ```
 
----
-
-## Observability
-
-### Tail Logs
+#### Observability
 
 ```bash
 # Stream live logs
@@ -833,7 +760,7 @@ wrangler tail --search "error"
 wrangler tail --format json
 ```
 
-### Config Logging
+Config logging:
 
 ```jsonc
 {
@@ -844,11 +771,9 @@ wrangler tail --format json
 }
 ```
 
----
+#### Testing
 
-## Testing
-
-### Local Testing with Vitest
+Local testing with Vitest:
 
 ```bash
 npm install -D @cloudflare/vitest-pool-workers vitest
@@ -869,7 +794,7 @@ export default defineWorkersConfig({
 });
 ```
 
-### Test Scheduled Events
+Test scheduled events:
 
 ```bash
 # Enable in dev
@@ -879,22 +804,7 @@ wrangler dev --test-scheduled
 curl http://localhost:8787/__scheduled
 ```
 
----
-
-## Troubleshooting
-
-### Common Issues
-
-| Issue | Solution |
-|-------|----------|
-| `command not found: wrangler` | Install: `npm install -D wrangler` |
-| Auth errors | Run `wrangler login` |
-| Startup time limit exceeded | Run `wrangler check startup` to profile startup and generate CPU profiles |
-| Type errors after config change | Run `wrangler types` |
-| Local storage not persisting | Check `.wrangler/state` directory |
-| Binding undefined in Worker | Verify binding name matches config exactly |
-
-### Debug Commands
+#### Debug
 
 ```bash
 # Check auth status
@@ -906,17 +816,3 @@ wrangler check startup
 # View config schema
 wrangler docs configuration
 ```
-
----
-
-## Best Practices
-
-1. **Version control `wrangler.jsonc`**: Treat as source of truth for Worker config.
-2. **Use automatic provisioning**: Omit resource IDs for auto-creation on deploy.
-3. **Run `wrangler types` in CI**: Add to build step to catch binding mismatches.
-4. **Use environments**: Separate staging/production with `env.staging`, `env.production`.
-5. **Set `compatibility_date`**: Update quarterly to get new runtime features.
-6. **Use `.dev.vars` for local secrets**: Never commit secrets to config.
-7. **Test locally first**: `wrangler dev` with local bindings before deploying.
-8. **Use `--dry-run` before major deploys**: Validate changes without deployment.
-9. **Never embed secrets in commands**: Use interactive prompts (`wrangler secret put`), file-based input (`wrangler secret bulk`), or secure CI environment variables. Never echo, log, or pass secret values as CLI arguments.

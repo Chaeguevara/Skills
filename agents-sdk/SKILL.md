@@ -5,11 +5,15 @@ description: Build AI agents on Cloudflare Workers using the Agents SDK. Load wh
 
 # Cloudflare Agents SDK
 
-Your knowledge of the Agents SDK may be outdated. **Prefer retrieval over pre-training** for any Agents SDK task.
+## Trigger
 
-## Retrieval Sources
+- Task builds or modifies anything on the Cloudflare Agents SDK: stateful agents, durable workflows, real-time WebSocket apps, scheduled tasks, MCP servers, chat applications, voice agents, browser automation.
+- Code imports `agents`, `agents/react`, `agents/browser`, `@cloudflare/ai-chat`, `@cloudflare/voice`, or `@cloudflare/think`.
+- Code or request mentions any of: `Agent` class, `setState`, `validateStateChange`, `@callable`, `routeAgentRequest`, `getAgentByName`, `useAgent`, `useAgentChat`, `AgentClient`, `AIChatAgent`, `McpAgent`, `AgentWorkflow`, `runFiber()`, `stash()`, `schedule()`, `scheduleEvery()`, `this.retry()`, `queue()`, `saveMessages`, `waitUntilStable`, `needsApproval`, `shouldConnectionBeReadonly`, `autoContinueAfterToolResult`, `withVoice`.
 
-Cloudflare docs: https://developers.cloudflare.com/agents/
+## Steps
+
+1. Treat your pre-trained Agents SDK knowledge as outdated. **Prefer retrieval over pre-training** for any Agents SDK task. Before writing code, fetch the docs URL whose Topic matches the task (docs root: https://developers.cloudflare.com/agents/):
 
 | Topic | Docs URL | Use for |
 |-------|----------|---------|
@@ -47,30 +51,38 @@ Cloudflare docs: https://developers.cloudflare.com/agents/
 | Think | [Think](https://developers.cloudflare.com/agents/api-reference/think/) | Experimental higher-level chat agent class |
 | Migrations | [AI SDK v5](https://developers.cloudflare.com/agents/guides/migration-to-ai-sdk-v5/), [AI SDK v6](https://developers.cloudflare.com/agents/guides/migration-to-ai-sdk-v6/) | Upgrading `@cloudflare/ai-chat` |
 
-## Capabilities
+2. Read the local reference file whose topic matches the task, before implementing:
 
-The Agents SDK provides:
+   Core:
+   - **[references/state-scheduling.md](references/state-scheduling.md)** — State persistence, scheduling, SQL
+   - **[references/callable.md](references/callable.md)** — RPC methods, streaming, timeouts
+   - **[references/routing.md](references/routing.md)** — URL patterns, custom routing, `getAgentByName`
+   - **[references/configuration.md](references/configuration.md)** — Wrangler config, bindings, Vite setup
 
-- **Persistent state** — SQLite-backed, auto-synced to clients via `setState`
-- **Callable RPC** — `@callable()` methods invoked over WebSocket
-- **Scheduling** — One-time, recurring (`scheduleEvery`), and cron tasks
-- **Workflows** — Durable multi-step background processing via `AgentWorkflow`
-- **Durable execution** — `runFiber()` / `stash()` for work that survives DO eviction
-- **Queue** — Built-in FIFO queue with retries via `queue()`
-- **Retries** — `this.retry()` with exponential backoff and jitter
-- **MCP integration** — Connect to MCP servers or build your own with `McpAgent`
-- **Email handling** — Receive and reply to emails with secure routing
-- **Streaming chat** — `AIChatAgent` with resumable streams, message persistence, tools
-- **Server-driven messages** — `saveMessages`, `waitUntilStable` for proactive agent turns
-- **React hooks** — `useAgent`, `useAgentChat` for client apps
-- **Observability** — `diagnostics_channel` events for state, RPC, schedule, lifecycle
-- **Push notifications** — Web Push + VAPID delivery from agents
-- **Webhooks** — Receive and verify external webhooks
-- **Voice** (experimental) — STT/TTS via `@cloudflare/voice`
-- **Browser tools** (experimental) — CDP-powered browsing via `agents/browser`
-- **Think** (experimental) — Higher-level chat agent via `@cloudflare/think`
+   Chat & Streaming:
+   - **[references/streaming-chat.md](references/streaming-chat.md)** — AIChatAgent, resumable streams, tools
+   - **[references/client-sdk.md](references/client-sdk.md)** — `useAgent`, `useAgentChat`, `AgentClient`
+   - **[references/server-driven-messages.md](references/server-driven-messages.md)** — Trigger patterns, `saveMessages`
+   - **[references/human-in-the-loop.md](references/human-in-the-loop.md)** — Approval flows, `needsApproval`
 
-## FIRST: Verify Installation
+   Background Processing:
+   - **[references/workflows.md](references/workflows.md)** — Durable Workflows integration
+   - **[references/durable-execution.md](references/durable-execution.md)** — `runFiber`, `stash`, surviving eviction
+   - **[references/queue-retries.md](references/queue-retries.md)** — Built-in queue, retry with backoff
+
+   Integrations:
+   - **[references/mcp.md](references/mcp.md)** — MCP client and server, transports, securing
+   - **[references/email.md](references/email.md)** — Email routing and handling
+   - **[references/webhooks-push.md](references/webhooks-push.md)** — Webhooks, push notifications
+   - **[references/observability.md](references/observability.md)** — Diagnostics-channel events
+
+   Experimental:
+   - **[references/think.md](references/think.md)** — `@cloudflare/think` higher-level chat agent
+   - **[references/voice.md](references/voice.md)** — `@cloudflare/voice` STT/TTS
+   - **[references/codemode.md](references/codemode.md)** — Code Mode for tool orchestration
+   - **[references/browse-the-web.md](references/browse-the-web.md)** — CDP browser tools
+
+3. Verify installation:
 
 ```bash
 npm ls agents  # Should show agents package
@@ -86,7 +98,7 @@ For chat agents:
 npm install agents @cloudflare/ai-chat ai @ai-sdk/react
 ```
 
-## Wrangler Configuration
+4. Configure wrangler exactly like this (one DO binding + one migration entry per agent class; add `"ai": { "binding": "AI" }` when using Workers AI):
 
 ```jsonc
 {
@@ -98,13 +110,7 @@ npm install agents @cloudflare/ai-chat ai @ai-sdk/react
 }
 ```
 
-**Gotchas:**
-- Do NOT enable `experimentalDecorators` in tsconfig (breaks `@callable`)
-- Never edit old migrations — always add new tags
-- Each agent class needs its own DO binding + migration entry
-- Add `"ai": { "binding": "AI" }` for Workers AI
-
-## Agent Class
+5. Define the agent class using this pattern:
 
 ```typescript
 import { Agent, routeAgentRequest, callable } from "agents";
@@ -134,20 +140,17 @@ export default {
 };
 ```
 
-## Routing
-
-Requests route to `/agents/{agent-name}/{instance-name}`:
+6. Route requests. Requests route to `/agents/{agent-name}/{instance-name}` (class name becomes kebab-case):
 
 | Class | URL |
 |-------|-----|
 | `Counter` | `/agents/counter/user-123` |
 | `ChatRoom` | `/agents/chat-room/lobby` |
 
-Client: `useAgent({ agent: "Counter", name: "user-123" })`
+   Client: `useAgent({ agent: "Counter", name: "user-123" })`
+   Custom routing: use `getAgentByName(env.MyAgent, "instance-id")` then `agent.fetch(request)`.
 
-Custom routing: use `getAgentByName(env.MyAgent, "instance-id")` then `agent.fetch(request)`.
-
-## Core APIs
+7. Inside the agent, use exactly these APIs:
 
 | Task | API |
 |------|-----|
@@ -166,7 +169,7 @@ Custom routing: use `getAgentByName(env.MyAgent, "instance-id")` then `agent.fet
 | Broadcast to clients | `this.broadcast(message)` |
 | Get connections | `this.getConnections(tag?)` |
 
-## React Client
+8. For React clients, use this pattern:
 
 ```tsx
 import { useAgent } from "agents/react";
@@ -189,33 +192,53 @@ function App() {
 }
 ```
 
-## References
+## Expected result
 
-### Core
-- **[references/state-scheduling.md](references/state-scheduling.md)** — State persistence, scheduling, SQL
-- **[references/callable.md](references/callable.md)** — RPC methods, streaming, timeouts
-- **[references/routing.md](references/routing.md)** — URL patterns, custom routing, `getAgentByName`
-- **[references/configuration.md](references/configuration.md)** — Wrangler config, bindings, Vite setup
+- `npm ls agents` lists the `agents` package.
+- `wrangler.jsonc` has `nodejs_compat`, one DO binding per agent class, and one `new_sqlite_classes` migration entry per agent class.
+- The Worker responds at `/agents/{agent-name}/{instance-name}`; unmatched paths return `Not found` with status 404.
+- `setState` changes reach connected clients with no extra sync code (React `onStateUpdate` fires).
+- `@callable()` methods are invocable over WebSocket and return their value to the caller.
 
-### Chat & Streaming
-- **[references/streaming-chat.md](references/streaming-chat.md)** — AIChatAgent, resumable streams, tools
-- **[references/client-sdk.md](references/client-sdk.md)** — `useAgent`, `useAgentChat`, `AgentClient`
-- **[references/server-driven-messages.md](references/server-driven-messages.md)** — Trigger patterns, `saveMessages`
-- **[references/human-in-the-loop.md](references/human-in-the-loop.md)** — Approval flows, `needsApproval`
+## Failure table
 
-### Background Processing
-- **[references/workflows.md](references/workflows.md)** — Durable Workflows integration
-- **[references/durable-execution.md](references/durable-execution.md)** — `runFiber`, `stash`, surviving eviction
-- **[references/queue-retries.md](references/queue-retries.md)** — Built-in queue, retry with backoff
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| `@callable` decorator broken / decorator compile errors | `experimentalDecorators` enabled in tsconfig | Remove it — do NOT enable `experimentalDecorators` (breaks `@callable`) |
+| Migration error on deploy | An old migration tag was edited | Never edit old migrations — always add new tags |
+| Agent binding undefined / class not routable | Agent class lacks its own DO binding + migration entry | Add a DO binding and migration entry for that class |
+| Workers AI call fails | Missing AI binding | Add `"ai": { "binding": "AI" }` to wrangler config |
+| Error `"Count cannot be negative"` (or other `validateStateChange` throw) | Client or server pushed invalid state | Intended guard — fix the state change, not the validator |
+| Generated code uses nonexistent SDK APIs | Answered from pre-trained knowledge | Fetch the matching docs URL from the Step 1 table |
 
-### Integrations
-- **[references/mcp.md](references/mcp.md)** — MCP client and server, transports, securing
-- **[references/email.md](references/email.md)** — Email routing and handling
-- **[references/webhooks-push.md](references/webhooks-push.md)** — Webhooks, push notifications
-- **[references/observability.md](references/observability.md)** — Diagnostics-channel events
+## Don't
 
-### Experimental
-- **[references/think.md](references/think.md)** — `@cloudflare/think` higher-level chat agent
-- **[references/voice.md](references/voice.md)** — `@cloudflare/voice` STT/TTS
-- **[references/codemode.md](references/codemode.md)** — Code Mode for tool orchestration
-- **[references/browse-the-web.md](references/browse-the-web.md)** — CDP browser tools
+- Don't write Agents SDK code from memory — your knowledge of the Agents SDK may be outdated; retrieve docs first.
+- Don't enable `experimentalDecorators` in tsconfig (breaks `@callable`).
+- Don't edit old migrations — always add new tags.
+- Don't share one DO binding or migration entry across multiple agent classes.
+- Don't hand-roll WebSocket state sync, FIFO queues, or retry loops — the SDK provides `setState` auto-sync, `queue()`, and `this.retry()`.
+- Don't skip the matching `references/*.md` file when one covers the topic.
+
+## Notes
+
+The Agents SDK provides (use these capabilities instead of rebuilding them):
+
+- **Persistent state** — SQLite-backed, auto-synced to clients via `setState`
+- **Callable RPC** — `@callable()` methods invoked over WebSocket
+- **Scheduling** — One-time, recurring (`scheduleEvery`), and cron tasks
+- **Workflows** — Durable multi-step background processing via `AgentWorkflow`
+- **Durable execution** — `runFiber()` / `stash()` for work that survives DO eviction
+- **Queue** — Built-in FIFO queue with retries via `queue()`
+- **Retries** — `this.retry()` with exponential backoff and jitter
+- **MCP integration** — Connect to MCP servers or build your own with `McpAgent`
+- **Email handling** — Receive and reply to emails with secure routing
+- **Streaming chat** — `AIChatAgent` with resumable streams, message persistence, tools
+- **Server-driven messages** — `saveMessages`, `waitUntilStable` for proactive agent turns
+- **React hooks** — `useAgent`, `useAgentChat` for client apps
+- **Observability** — `diagnostics_channel` events for state, RPC, schedule, lifecycle
+- **Push notifications** — Web Push + VAPID delivery from agents
+- **Webhooks** — Receive and verify external webhooks
+- **Voice** (experimental) — STT/TTS via `@cloudflare/voice`
+- **Browser tools** (experimental) — CDP-powered browsing via `agents/browser`
+- **Think** (experimental) — Higher-level chat agent via `@cloudflare/think`

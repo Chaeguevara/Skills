@@ -5,7 +5,9 @@ description: SwiftUI `Form` 안에 `.fileExporter` / `.alert` 등의 modifier �
 
 # SwiftUI Form + closure-Binding type-check timeout
 
-## 증상
+## Trigger
+
+빌드 에러 (verbatim):
 
 ```
 ✘ The compiler is unable to type-check this expression in reasonable time;
@@ -14,33 +16,15 @@ description: SwiftUI `Form` 안에 `.fileExporter` / `.alert` 등의 modifier �
 ✘ Cannot find 'JSONExportDocument' in scope
 ```
 
-같은 파일에 `JSONExportDocument` 가 명시적으로 import 되어 있고 다른 파일에서 잘 쓰이는데도 "Cannot find type" 라고 우김. iOS / macOS / watchOS 빌드 셋 다 같은 줄 번호에서 동시에 터짐.
+- 같은 파일에 그 type 이 명시적으로 import 되어 있고 다른 파일에서 잘 쓰이는데도 "Cannot find type" 라고 우김
+- 한 타겟이 아니라 iOS / macOS / watchOS 빌드 셋 다 같은 줄 번호에서 동시에 터짐
+- Form / VStack body 안에 `Binding(get: { state != nil }, set: { ... })` closure 패턴 + `.fileExporter` / `.sheet(item:)` 여러 개 stack
 
-## 진짜 원인
+## Steps
 
-SourceKit / Swift type-checker 가 *expression 단위* 로 타입 추론을 굴리는데, generic-heavy SwiftUI modifier chain 안에 `Binding(get: {...}, set: {...})` closure 형태를 쓰면 closure 의 type 추론이 generic 환경에 묶여서 폭발적으로 가지가 늘어남.
+1. **원인 확인** — 에러 목록에서 "unable to type-check this expression in reasonable time" 이 있는지 본다. 있으면 "Cannot find type" 은 전부 *증상*. 진짜 빨간 줄은 첫 줄의 "unable to type-check". 그 type 의 import / 정의는 건드리지 않는다.
 
-```swift
-.fileExporter(
-    isPresented: Binding(
-        get: { historyExportDoc != nil },           // ← 여기 closure 가 type-checker 한테
-        set: { if !$0 { historyExportDoc = nil } }   //    "이 Bool 의 generic context" 풀이 시킴
-    ),
-    document: historyExportDoc,                      // ← Optional<MyDoc> 의 generic 까지 같이
-    contentType: .json,
-    defaultFilename: defaultExportFilename(...)
-) { result in
-    handleExportResult(result)
-}
-```
-
-이게 한 개만 있으면 OK. **두 개 stack** (history + Crazy export 처럼) 되면 expression 복잡도가 budget 초과. Type-checker 가 포기하고 *나머지 file 의 type 해결* 도 같이 던져버려서 무관한 type 들까지 못 찾는다고 reporting 함.
-
-핵심: "Cannot find type" 에러는 *증상* 일 뿐, **원인은 expression complexity timeout**. 진짜 빨간 줄은 첫 줄의 "unable to type-check".
-
-## 한 줄 fix
-
-`Binding(get:set:)` closure 없애고 plain `@State Bool` flag 로:
+2. **closure-Binding 제거** — `Binding(get:set:)` 를 plain `@State Bool` flag + sentinel non-Optional doc 으로 교체:
 
 **Before (터짐):**
 ```swift
@@ -92,9 +76,9 @@ private func prepareHistoryExport() {
 }
 ```
 
-## 더 깊은 fix (timeout 재발 방지)
+3. **세 타겟 모두 재빌드** — "unable to type-check" 가 사라지면 "Cannot find type" 도미노도 같이 사라지는지 확인.
 
-위 fix 도 modifier chain 이 더 길어지면 또 터질 수 있음. **Form body 를 section 마다 `@ViewBuilder` computed property 로 쪼개기:**
+4. **재발 방지 (modifier chain 이 더 길어지면 step 2 후에도 또 터질 수 있음)** — Form body 를 section 마다 `@ViewBuilder` computed property 로 쪼갠다. SwiftUI type-checker 가 section 별로 독립적으로 풀이 → expression complexity 안 폭발:
 
 ```swift
 var body: some View {
@@ -117,11 +101,7 @@ var body: some View {
 }
 ```
 
-이러면 SwiftUI type-checker 가 section 별로 독립적으로 풀이 → expression complexity 안 폭발.
-
-## 가장 강력한 fix — 아예 ShareLink + Transferable 로
-
-`.fileExporter` 자체가 `FileDocument` generic 이 복잡. `ShareLink(item: SomeTransferable)` + `Transferable` payload 가 훨씬 가벼움:
+5. **가장 강력한 fix (선택)** — `.fileExporter` 자체가 `FileDocument` generic 이 복잡. `ShareLink(item: SomeTransferable)` + `Transferable` payload 가 훨씬 가벼움:
 
 ```swift
 struct MyExport: Transferable {
@@ -142,18 +122,32 @@ ShareLink(
 
 단 — **macOS 에선 ShareLink 가 native Save 다이얼로그 안 띄움**. `#if os(macOS)` 에선 NSSavePanel 로 split. → `[[swiftui-fileexporter-native-save]]` 참고.
 
-## 흔한 함정
+## Expected result
 
-- "Cannot find type" 에러 보고 그 type 의 import / 정의를 의심하면 시간 낭비. **첫 번째 에러 ("unable to type-check") 를 먼저 풀어야** 나머지 에러가 사라짐.
-- `xcodegen generate` 도 정답이 아님. 이건 pbxproj 의 file membership 이 아니라 *Swift type-checker* 의 timeout 문제.
-- 에러 line 번호가 modifier chain 의 첫 줄 (`@State` 선언이 있는 줄) 로 잡혀서 더 헷갈림 — 실제 원인은 body 안 modifier chain.
-- IDE 가 "Optional" 처리 하기 싫어서 force-unwrap 하면 일시적으로 풀린 것처럼 보이지만 같은 timeout 재발.
+- iOS / macOS / watchOS 세 타겟 모두 빌드 통과
+- "unable to type-check" 에러 0건, 같은 파일의 "Cannot find type" 에러도 전부 함께 소멸 (별도 수정 없이)
 
-## Cross-project
+## Failure table
 
-SwiftUI 의 어느 프로젝트든 — `Form` 만 아니라 `VStack` / `NavigationStack` body 안에서도 modifier chain 충분히 무거우면 발생. `Binding(get:set:)` closure 는 *항상* 의심.
+| Symptom | Cause | Fix |
+|---|---|---|
+| import 멀쩡한 type 이 "Cannot find type" | type-checker 가 expression timeout 후 *나머지 file 의 type 해결* 도 던져버리고 거짓 reporting | 첫 번째 에러 ("unable to type-check") 를 먼저 풀기 — import / 정의 의심은 시간 낭비 |
+| 에러 line 번호가 `@State` 선언 줄을 가리킴 | 에러가 modifier chain 의 첫 줄로 잡혀서 헷갈림 | 실제 원인은 body 안 modifier chain — 거기서 closure-Binding 찾기 |
+| force-unwrap 으로 일시적으로 풀린 듯 보이다 재발 | IDE 가 Optional 처리 피하려 force-unwrap 제안 — 같은 timeout 재발 | step 2 의 `@State Bool` + sentinel 패턴 |
+| `xcodegen generate` 해도 그대로 | pbxproj file membership 문제가 아니라 *Swift type-checker* 의 timeout 문제 | step 2 / step 4 |
+| step 2 후에도 chain 길어지자 재발 | expression complexity 가 다시 budget 초과 | step 4 `@ViewBuilder` section 분리, 또는 step 5 ShareLink |
+| macOS 에서 ShareLink 가 Save 다이얼로그 안 띄움 | macOS ShareLink 한계 | `#if os(macOS)` NSSavePanel split → `[[swiftui-fileexporter-native-save]]` |
 
-## 관련 skill
+## Don't
 
-- `[[swiftui-fileexporter-native-save]]` — Transferable / FileDocument 패턴 선택
-- `[[macos-sandbox-savepanel-entitlement]]` — NSSavePanel 띄울 때 빠뜨리기 쉬운 sandbox 권한
+- ❌ "Cannot find type" 에러 보고 그 type 의 import / 정의를 의심 — 시간 낭비. 첫 에러부터.
+- ❌ `xcodegen generate` 재실행 — file membership 문제 아님.
+- ❌ force-unwrap 으로 Optional 회피 — 일시적으로 풀린 것처럼 보이지만 같은 timeout 재발.
+
+## Notes
+
+- **진짜 원인**: SourceKit / Swift type-checker 가 *expression 단위* 로 타입 추론을 굴리는데, generic-heavy SwiftUI modifier chain 안에 `Binding(get: {...}, set: {...})` closure 를 쓰면 closure 의 type 추론이 generic 환경에 묶여서 폭발적으로 가지가 늘어남. closure 가 type-checker 한테 "이 Bool 의 generic context" 풀이를 시키고, `document: historyExportDoc` 의 `Optional<MyDoc>` generic 까지 같이 묶임. 한 개만 있으면 OK — **두 개 stack** (history + Crazy export 처럼) 되면 expression 복잡도가 budget 초과.
+- **Cross-project**: SwiftUI 의 어느 프로젝트든 — `Form` 만 아니라 `VStack` / `NavigationStack` body 안에서도 modifier chain 충분히 무거우면 발생. `Binding(get:set:)` closure 는 *항상* 의심.
+- 관련 skill:
+  - `[[swiftui-fileexporter-native-save]]` — Transferable / FileDocument 패턴 선택
+  - `[[macos-sandbox-savepanel-entitlement]]` — NSSavePanel 띄울 때 빠뜨리기 쉬운 sandbox 권한

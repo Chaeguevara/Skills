@@ -5,19 +5,20 @@ description: SwiftUI `.fileExporter` + 얇은 `FileDocument` 래퍼로 macOS 네
 
 # `.fileExporter` + 얇은 FileDocument — macOS/iOS 한 코드 패스
 
-## 언제
+## Trigger
 
-- 사용자가 "맥에 내보내기 다이얼로그 뜨게 해줘", "native save sheet", "그냥 저장됐다 말고 어디 저장할지 선택"
-- `FileManager.default.urls(for: .documentDirectory, ...)` 로 ~/Documents 에 조용히 dump 하고 toast 띄우려는 유혹이 들 때 — 사용자가 그 경로 모름 + macOS UX 답지 않음
+- 사용자: "맥에 내보내기 다이얼로그 뜨게 해줘" / "save dialog 뜨게" / "native save sheet" / "저장됐다 메시지 말고 native sheet" / "그냥 저장됐다 말고 어디 저장할지 선택"
+- `FileManager.default.urls(for: .documentDirectory, ...)` 로 ~/Documents 에 조용히 dump 하고 toast 띄우려는 코드를 쓰려는 순간 — 사용자가 그 경로 모름 + macOS UX 답지 않음
+- "Saved to ~/Documents/..." 메시지만 띄우고 끝내는 비-네이티브 UX 가 보일 때
 - iOS 와 macOS export 코드를 한 패스로 유지하고 싶을 때
 
-`UIActivityViewController` / `NSSharingService` 를 따로 분기하는 것보다, `.fileExporter` 하나가 양쪽 OS 다 처리해서 깔끔.
+## Steps
 
-## 핵심 패턴
+1. **경로 결정** — 다음 둘 중 하나로 분기:
+   - Save 만 필요 (목적지 = 파일 하나) → step 2~6 의 `FileDocument` + `.fileExporter` 한 코드 패스. `UIActivityViewController` / `NSSharingService` 를 따로 분기하는 것보다, `.fileExporter` 하나가 양쪽 OS 다 처리해서 깔끔.
+   - 사용자가 "에어드랍 / 메시지 / Save to Files 같이 여러 destination 노출" 원함 → step 7 의 `#if os(macOS)` 분기 (NSSavePanel / ShareLink).
 
-### 1. Generic FileDocument 래퍼 (전체 코드)
-
-이미 인코딩된 `Data` 만 담는다. 스키마는 호출처에서 알아서.
+2. **Generic FileDocument 래퍼 추가** — 이미 인코딩된 `Data` 만 담는다. 스키마는 호출처에서 알아서. `.json` 대신 `.commaSeparatedText` / `.plainText` / 커스텀 UTType 도 같은 패턴 — UTType 만 갈아끼우면 됨.
 
 ```swift
 import SwiftUI
@@ -41,9 +42,8 @@ struct JSONExportDocument: FileDocument {
 }
 ```
 
-`.json` 대신 `.commaSeparatedText` / `.plainText` / 커스텀 UTType 도 같은 패턴. UTType 만 갈아끼우면 됨.
-
-### 2. 호출처 — `Binding(get:set:)` 으로 isPresented 토글
+3. **호출처 작성** — `isPresented` 는 `Binding(get:set:)` 으로 doc state 하나에서 파생 (단일 source of truth). `@State var showingExporter: Bool = false` 패턴이 SwiftUI 튜토리얼엔 많은데, sheet dismiss 시 `exportDoc` 를 nil 로 되돌리는 별도 로직이 필요해서 두 state 가 어긋날 위험.
+   ⚠️ 단, 같은 Form 에 `.fileExporter` 를 **2개 이상 stack** 할 거면 closure-Binding 금지 — plain `@State Bool` flag + sentinel non-Optional doc 으로 (`[[swiftui-form-binding-closure-typecheck-timeout]]` 의 패턴).
 
 ```swift
 struct SettingsView: View {
@@ -106,31 +106,14 @@ struct SettingsView: View {
 }
 ```
 
-## 핵심 디테일
-
-### `isPresented` 를 `@State Bool` 로 두지 말기
-
-`@State var showingExporter: Bool = false` 패턴이 SwiftUI 튜토리얼엔 많은데, sheet dismiss 시 `exportDoc` 를 nil 로 되돌리는 별도 로직이 필요해서 두 state 가 어긋날 위험. **`Binding(get:set:)`** 으로 한 곳에서 처리하면 단일 source of truth.
-
-```swift
-isPresented: Binding(
-    get: { exportDoc != nil },
-    set: { if !$0 { exportDoc = nil } }
-),
-```
-
-### `defaultFilename` 에 확장자 붙이지 말기
+4. **`defaultFilename` 에 확장자 붙이지 않기** — `contentType: .json` 이 알아서 확장자 붙인다.
 
 ```swift
 defaultFilename: "cadence-history-2026-05-24"     // ✅ 확장자 없음
 defaultFilename: "cadence-history-2026-05-24.json" // ❌ ".json.json" 으로 보임
 ```
 
-`contentType: .json` 이 알아서 확장자 붙인다.
-
-### Cancel 은 에러 아님
-
-사용자가 save sheet 에서 Cancel 누르면 `result` 는 `.failure(NSError)` 로 옴. 도메인이 `NSCocoaErrorDomain` + 코드 `NSUserCancelledError (3072)` 면 "사용자가 취소" — UI 에 에러 메시지 띄우면 이상함. 조용히 무시.
+5. **Cancel 은 에러 아님** — save sheet 에서 Cancel 누르면 `result` 는 `.failure(NSError)` 로 옴. 도메인 `NSCocoaErrorDomain` + 코드 `NSUserCancelledError (3072)` 면 "사용자가 취소" — UI 에 에러 메시지 띄우면 이상함. 조용히 무시:
 
 ```swift
 let nsErr = error as NSError
@@ -139,39 +122,13 @@ if nsErr.domain == NSCocoaErrorDomain && nsErr.code == NSUserCancelledError {
 }
 ```
 
-## 회피해야 할 잘못된 fix
+6. **macOS sandbox 권한 확인** — `.fileExporter` 가 macOS 에서 NSSavePanel 띄우려면 `.entitlements` 에 `com.apple.security.files.user-selected.read-write` 필수 (read-only 면 silent fail). → `[[macos-sandbox-savepanel-entitlement]]`
 
-- ❌ `FileManager.default.urls(for: .documentDirectory, ...).appendingPathComponent("export.json")` 으로 그냥 저장 — macOS sandbox 에선 사용자가 못 찾는 곳에 떨궈짐. "어디 저장됐는지 모르겠다" 컴플레인.
-- ❌ `UIActivityViewController` / `NSSharingServicePicker` 직접 wrap — iOS/macOS 분기 + URL 임시파일 만들기 + cleanup 모두 직접. `.fileExporter` 가 다 해줌.
-- ❌ `defaultFilename` 에 `.json` 붙이기 — 위 함정 참고.
-- ❌ `@State var showingExporter = false` + `@State var data: Data?` 두 개 — state drift 위험.
-- ❌ Cancel 에 alert 띄움 — 사용자가 "왜 또 떠?" 함.
-- ❌ `URL(string: "file://...")` 로 직접 URL 만들어 `Data.write(to:)` — sandbox + provisioning + permission 다 직접 처리해야 함. FileDocument 패턴이 다 추상화.
+7. **Share destination 노출이 필요한 경우 — `#if` 분기.** `.fileExporter` 가 "macOS / iOS 한 코드 패스" 인 건 맞는데:
+   - **iOS ShareLink**: AirDrop / Messages / Mail / Notes / **Save to Files** 다 한 share sheet 에. 완벽.
+   - **macOS ShareLink**: share popover 에 Mail / Messages / AirDrop / Notes 만. **"Save to file" destination 없음**. 사용자가 진짜 파일로 저장 불가.
 
-## iOS 와 macOS 동작 차이
-
-- **macOS**: 네이티브 `NSSavePanel` — 폴더 트리 + 파일명 편집 + 확장자 자동.
-- **iOS**: Files 앱 피커 — On My iPhone / iCloud Drive / 3rd-party providers 위치 선택.
-- 코드는 완전 동일. `.fileExporter` 가 알아서 분기.
-
-⚠️ **단** `.fileExporter` 가 macOS 에서 NSSavePanel 띄우려면 **sandbox 권한 필수** — `com.apple.security.files.user-selected.read-write` (read-only 면 silent fail). → `[[macos-sandbox-savepanel-entitlement]]`
-
-## 함정 — 같은 Form 안 modifier 2개 stack 하면 type-check timeout
-
-`.fileExporter` 2개 (history + Crazy 같은) 를 한 Form 에 chain 으로 걸고, `isPresented` 에 `Binding(get: { doc != nil }, set: {...})` closure 패턴 쓰면 Swift type-checker 가 expression complexity budget 초과하고 **"Cannot find type" 도미노 에러** 가 file 전체에 도배됨.
-
-증상: `Cannot find type 'JSONExportDocument' in scope` 가 import 멀쩡한 줄에 빨갛게 뜸. iOS / macOS / watchOS 빌드 셋 다 동시에.
-
-Fix: closure-Binding 버리고 plain `@State Bool` flag + sentinel non-Optional doc 으로. → `[[swiftui-form-binding-closure-typecheck-timeout]]`
-
-## 더 큰 함정 — macOS 와 iOS UX 분기 — `ShareLink` 가 macOS 에선 안 됨
-
-`.fileExporter` 가 "macOS / iOS 한 코드 패스" 인 건 맞는데, 사용자가 "에어드랍 / 메시지 / Save to Files 같이 여러 destination 노출" 원하면 `ShareLink(item: Transferable)` 으로 가야 함. 그런데:
-
-- **iOS ShareLink**: AirDrop / Messages / Mail / Notes / **Save to Files** 다 한 share sheet 에. 완벽.
-- **macOS ShareLink**: share popover 에 Mail / Messages / AirDrop / Notes 만. **"Save to file" destination 없음**. 사용자가 진짜 파일로 저장 불가.
-
-macOS 에선 NSSavePanel 가 native 방식. iOS 에선 ShareLink 가 native 방식. **둘이 다른 native 답** 이라 한 컴포넌트로 못 합침. `#if` 분기가 답:
+   macOS 에선 NSSavePanel 가 native 방식. iOS 에선 ShareLink 가 native 방식. **둘이 다른 native 답** 이라 한 컴포넌트로 못 합침:
 
 ```swift
 #if os(macOS)
@@ -212,13 +169,39 @@ ShareLink(
 #endif
 ```
 
-NSSavePanel 이 type-check 함정도 자동 회피 — Button 한 줄 + sync AppKit 호출이라 SwiftUI expression complexity 가 0.
+   NSSavePanel 이 type-check 함정도 자동 회피 — Button 한 줄 + sync AppKit 호출이라 SwiftUI expression complexity 가 0.
 
-이 위 "한 코드 패스" 패턴 (`FileDocument` + `.fileExporter`) 은 *Save 만 필요할 때* 적합. Share 옵션도 노출하려면 위 분기 패턴.
+## Expected result
 
-## 관련 skill
+- **macOS**: 네이티브 `NSSavePanel` 이 뜸 — 폴더 트리 + 파일명 편집 + 확장자 자동.
+- **iOS**: Files 앱 피커 — On My iPhone / iCloud Drive / 3rd-party providers 위치 선택.
+- 코드는 완전 동일 (`FileDocument` 패스). `.fileExporter` 가 알아서 분기.
+- 저장 성공 시 "Saved to <파일명>" 메시지, Cancel 시 아무 메시지 없음, 파일명에 확장자 한 번만.
 
-- `[[macos-sandbox-savepanel-entitlement]]` — macOS sandbox 의 user-selected.read-write 권한
-- `[[swiftui-form-binding-closure-typecheck-timeout]]` — closure-Binding 패턴 type-check 폭발
-- `[[swiftdata-add-field-migration]]` — export 한 JSON 이 schema 진화 후에도 import 되도록 `decodeIfPresent` 폴백
-- `[[swiftui-cross-platform-conditional-modifiers]]` — 진짜 iOS-only / macOS-only modifier 필요할 때
+## Failure table
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| macOS 에서 Export 버튼 눌러도 panel 안 뜸 (silent fail) | sandbox entitlement 가 `user-selected.read-only` | `com.apple.security.files.user-selected.read-write` 로 변경 → `[[macos-sandbox-savepanel-entitlement]]` |
+| 파일명이 `.json.json` 으로 보임 | `defaultFilename` 에 확장자 포함 | 확장자 제거 — contentType 가 붙임 (step 4) |
+| Cancel 했는데 에러 메시지 뜸 | `.failure` 를 전부 에러 취급 | `NSCocoaErrorDomain` + `NSUserCancelledError (3072)` 조용히 무시 (step 5) |
+| `Cannot find type 'JSONExportDocument' in scope` 가 import 멀쩡한 줄에 빨갛게 뜸, iOS / macOS / watchOS 빌드 셋 다 동시에 | `.fileExporter` 2개 (history + Crazy 같은) 를 한 Form 에 chain + `Binding(get: { doc != nil }, set: {...})` closure → Swift type-checker expression complexity budget 초과, "Cannot find type" 도미노 | closure-Binding 버리고 plain `@State Bool` flag + sentinel non-Optional doc → `[[swiftui-form-binding-closure-typecheck-timeout]]` |
+| macOS 에서 ShareLink 로 파일 저장 불가 | macOS share popover 엔 "Save to file" destination 없음 | step 7 의 `#if os(macOS)` NSSavePanel 분기 |
+
+## Don't
+
+- ❌ `FileManager.default.urls(for: .documentDirectory, ...).appendingPathComponent("export.json")` 으로 그냥 저장 — macOS sandbox 에선 사용자가 못 찾는 곳에 떨궈짐. "어디 저장됐는지 모르겠다" 컴플레인.
+- ❌ `UIActivityViewController` / `NSSharingServicePicker` 직접 wrap — iOS/macOS 분기 + URL 임시파일 만들기 + cleanup 모두 직접. `.fileExporter` 가 다 해줌.
+- ❌ `defaultFilename` 에 `.json` 붙이기 — ".json.json" 함정.
+- ❌ `@State var showingExporter = false` + `@State var data: Data?` 두 개 — state drift 위험.
+- ❌ Cancel 에 alert 띄움 — 사용자가 "왜 또 떠?" 함.
+- ❌ `URL(string: "file://...")` 로 직접 URL 만들어 `Data.write(to:)` — sandbox + provisioning + permission 다 직접 처리해야 함. FileDocument 패턴이 다 추상화.
+
+## Notes
+
+- "한 코드 패스" 패턴 (`FileDocument` + `.fileExporter`) 은 *Save 만 필요할 때* 적합. Share 옵션도 노출하려면 step 7 분기 패턴.
+- 관련 skill:
+  - `[[macos-sandbox-savepanel-entitlement]]` — macOS sandbox 의 user-selected.read-write 권한
+  - `[[swiftui-form-binding-closure-typecheck-timeout]]` — closure-Binding 패턴 type-check 폭발
+  - `[[swiftdata-add-field-migration]]` — export 한 JSON 이 schema 진화 후에도 import 되도록 `decodeIfPresent` 폴백
+  - `[[swiftui-cross-platform-conditional-modifiers]]` — 진짜 iOS-only / macOS-only modifier 필요할 때

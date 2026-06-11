@@ -7,20 +7,7 @@ description: Create and review Cloudflare Durable Objects. Use when building sta
 
 Build stateful, coordinated applications on Cloudflare's edge using Durable Objects.
 
-## Retrieval Sources
-
-Your knowledge of Durable Objects APIs and configuration may be outdated. **Prefer retrieval over pre-training** for any Durable Objects task.
-
-| Resource | URL |
-|----------|-----|
-| Docs | https://developers.cloudflare.com/durable-objects/ |
-| API Reference | https://developers.cloudflare.com/durable-objects/api/ |
-| Best Practices | https://developers.cloudflare.com/durable-objects/best-practices/ |
-| Examples | https://developers.cloudflare.com/durable-objects/examples/ |
-
-Fetch the relevant doc page when implementing features.
-
-## When to Use
+## Trigger
 
 - Creating new Durable Object classes for stateful coordination
 - Implementing RPC methods, alarms, or WebSocket handlers
@@ -29,17 +16,7 @@ Fetch the relevant doc page when implementing features.
 - Writing tests with `@cloudflare/vitest-pool-workers`
 - Designing sharding strategies and parent-child relationships
 
-## Reference Documentation
-
-- `./references/rules.md` - Core rules, storage, concurrency, RPC, alarms
-- `./references/testing.md` - Vitest setup, unit/integration tests, alarm testing
-- `./references/workers.md` - Workers handlers, types, wrangler config, observability
-
-Search: `blockConcurrencyWhile`, `idFromName`, `getByName`, `setAlarm`, `sql.exec`
-
-## Core Principles
-
-### Use Durable Objects For
+Use Durable Objects only when the need matches a row here:
 
 | Need | Example |
 |------|---------|
@@ -49,15 +26,19 @@ Search: `blockConcurrencyWhile`, `idFromName`, `getByName`, `setAlarm`, `sql.exe
 | Persistent connections | WebSockets, real-time notifications |
 | Scheduled work per entity | Subscription renewals, game timeouts |
 
-### Do NOT Use For
+## Steps
 
-- Stateless request handling (use plain Workers)
-- Maximum global distribution needs
-- High fan-out independent requests
+1. Fetch the relevant doc page before implementing — your knowledge of Durable Objects APIs and configuration may be outdated. **Prefer retrieval over pre-training** for any Durable Objects task.
 
-## Quick Reference
+| Resource | URL |
+|----------|-----|
+| Docs | https://developers.cloudflare.com/durable-objects/ |
+| API Reference | https://developers.cloudflare.com/durable-objects/api/ |
+| Best Practices | https://developers.cloudflare.com/durable-objects/best-practices/ |
+| Examples | https://developers.cloudflare.com/durable-objects/examples/ |
 
-### Wrangler Configuration
+2. Model around coordination atoms: one DO per chat room/game/user, not one global DO.
+3. Configure wrangler with SQLite storage (`new_sqlite_classes` in migrations):
 
 ```jsonc
 // wrangler.jsonc
@@ -69,7 +50,7 @@ Search: `blockConcurrencyWhile`, `idFromName`, `getByName`, `setAlarm`, `sql.exe
 }
 ```
 
-### Basic Durable Object Pattern
+4. Write the DO class. Initialize schema in the constructor with `blockConcurrencyWhile()` — for schema setup only. Expose RPC methods, not a `fetch()` handler (requires compatibility date >= 2024-04-03):
 
 ```typescript
 import { DurableObject } from "cloudflare:workers";
@@ -109,25 +90,7 @@ export default {
 };
 ```
 
-## Critical Rules
-
-1. **Model around coordination atoms** - One DO per chat room/game/user, not one global DO
-2. **Use `getByName()` for deterministic routing** - Same input = same DO instance
-3. **Use SQLite storage** - Configure `new_sqlite_classes` in migrations
-4. **Initialize in constructor** - Use `blockConcurrencyWhile()` for schema setup only
-5. **Use RPC methods** - Not fetch() handler (compatibility date >= 2024-04-03)
-6. **Persist first, cache second** - Always write to storage before updating in-memory state
-7. **One alarm per DO** - `setAlarm()` replaces any existing alarm
-
-## Anti-Patterns (NEVER)
-
-- Single global DO handling all requests (bottleneck)
-- Using `blockConcurrencyWhile()` on every request (kills throughput)
-- Storing critical state only in memory (lost on eviction/crash)
-- Using `await` between related storage writes (breaks atomicity)
-- Holding `blockConcurrencyWhile()` across `fetch()` or external I/O
-
-## Stub Creation
+5. Create stubs with `getByName()` for deterministic routing — same input = same DO instance:
 
 ```typescript
 // Deterministic - preferred for most cases
@@ -142,7 +105,7 @@ const id = env.MY_DO.newUniqueId();
 const stub = env.MY_DO.get(id);
 ```
 
-## Storage Operations
+6. Use storage — persist first, cache second (always write to storage before updating in-memory state):
 
 ```typescript
 // SQL (synchronous, recommended)
@@ -154,7 +117,7 @@ await this.ctx.storage.put("key", value);
 const val = await this.ctx.storage.get<Type>("key");
 ```
 
-## Alarms
+7. Alarms — one alarm per DO; `setAlarm()` replaces any existing alarm:
 
 ```typescript
 // Schedule (replaces existing)
@@ -170,7 +133,7 @@ async alarm(): Promise<void> {
 await this.ctx.storage.deleteAlarm();
 ```
 
-## Testing Quick Start
+8. Test with `@cloudflare/vitest-pool-workers`:
 
 ```typescript
 import { env } from "cloudflare:test";
@@ -184,3 +147,36 @@ describe("MyDO", () => {
   });
 });
 ```
+
+## Expected result
+
+- Wrangler config has both the DO binding and a `new_sqlite_classes` migration entry.
+- RPC calls via `getByName()` stubs return expected values; Vitest test above passes (`result` === 1).
+- State survives DO eviction because every write hit storage before memory.
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---------|-------|-----|
+| Bottleneck under load | Single global DO handling all requests | Model around coordination atoms — one DO per chat room/game/user |
+| Throughput collapses | `blockConcurrencyWhile()` used on every request | Use it for constructor schema setup only |
+| State lost on eviction/crash | Critical state stored only in memory | Persist first, cache second — write to storage before in-memory state |
+| Partial writes / broken atomicity | `await` between related storage writes | Remove the `await` between related writes (SQL `exec` is synchronous) |
+| DO stalls on slow network | `blockConcurrencyWhile()` held across `fetch()` or external I/O | Never hold it across external I/O |
+| Earlier alarm never fires | `setAlarm()` replaces any existing alarm — one alarm per DO | Reschedule inside `alarm()` handler |
+| Requests hit different instances | Non-deterministic stub creation | Use `getByName()` — same input = same DO instance |
+
+## Don't
+
+- Don't use DOs for stateless request handling (use plain Workers), maximum global distribution needs, or high fan-out independent requests.
+- Don't use a `fetch()` handler on the DO when RPC methods work (compatibility date >= 2024-04-03).
+- Don't skip `new_sqlite_classes` — use SQLite storage.
+- Don't trust pre-trained API knowledge; fetch the doc page first.
+
+## Notes
+
+- Detailed references:
+  - `./references/rules.md` - Core rules, storage, concurrency, RPC, alarms
+  - `./references/testing.md` - Vitest setup, unit/integration tests, alarm testing
+  - `./references/workers.md` - Workers handlers, types, wrangler config, observability
+- Search terms for the references: `blockConcurrencyWhile`, `idFromName`, `getByName`, `setAlarm`, `sql.exec`

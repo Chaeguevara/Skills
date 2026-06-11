@@ -5,26 +5,45 @@ description: 긴 SPEC.md / README.md / PLAN.md 같은 프로젝트 루트 문서
 
 # TOC + shards 로 프로젝트 문서 관리하기
 
-## 왜
-
-LLM (자기 자신 포함) 의 attention 머케니즘은 긴 문서의 처음과 끝은 잘 보지만 중간 70~80% 는 자주 빠뜨린다. 또 "SPEC 보고 싶다" 한 마디에 200줄 문서 전체가 컨텍스트에 로드되면 토큰 낭비.
-
-**해결책** — 잘 쓰인 책 / 잘 만든 위키 처럼:
-- 루트 문서 (`SPEC.md`, `README.md`, `PLAN.md`) 는 **얇은 TOC + 1~2줄 요약 + 링크만**.
-- 살(detail)은 `docs/` 아래 작은 shard 로. 한 shard = 한 주제, 2~5KB.
-- shard 끼리는 `[[wiki-link]]` 로 상호참조. 잘 못 들어와도 옆 shard 로 hop 가능.
-- 결과: "내가 알고 싶은 거 한 shard 만 읽으면 끝." LLM 도 사람도 토큰 효율 ↑.
-
-## 트리거
+## Trigger
 
 - 사용자가 "SPEC 너무 길어졌다", "TOC 만들자", "잘게 쪼개라", "글을 잘 짜인 책 보듯이" 같은 말
 - 사용자가 "attention 머케니즘 처음/끝만 잘 본다" 식으로 명시적으로 언급
 - 루트 문서 (`SPEC.md` / `README.md` / `PLAN.md` / `ARCHITECTURE.md`) 가 200줄 / 15KB 이상으로 자란 게 보임
 - LLM 이 매번 SPEC 전체를 다시 로드하는 패턴이 보임
 
-## 핵심 패턴
+## Steps
 
-### 1. 디렉토리 레이아웃
+마이그레이션 절차 (기존 큰 SPEC.md → TOC + shards):
+
+1. `docs/` 디렉토리 만들기.
+2. 기존 SPEC.md 의 섹션 (`##` 단위) 마다 → 같은 이름의 shard 파일로 떼어내기. 한 shard = 한 주제, 2~5KB. 배치는 아래 Expected result 의 디렉토리 레이아웃 따름.
+3. 각 shard 머리에 **한 줄** 요약 추가 (굵게). 꼬리에 **관련:** `[[other-shard]]` 링크 줄 추가. shard 4요소는 Expected result 참조.
+4. SPEC.md 를 비우고, Expected result 의 "루트 SPEC.md 템플릿" 형태로 다시 채움. **3KB 안쪽, 50줄 안쪽** 유지.
+5. README.md / PLAN.md 도 동일하게. README 는 빌드/실행만, 살은 `docs/build/*` 로. PLAN 은 현재 P0/P1 한눈에 보이는 list, 자세한 건 `docs/plan/*` 로.
+6. CLAUDE.md 에 다음 블록 추가 (다음 세션에서 LLM 이 SPEC 전체 로드 안 하게 하는 핵심):
+
+   ```markdown
+   ## Docs
+
+   이 프로젝트는 [[docs-toc-shards-style]] 패턴을 따른다.
+   - SPEC.md / README.md / PLAN.md 는 인덱스만. 살은 `docs/` 아래.
+   - 문서 읽거나 갱신할 때 — 항상 루트 TOC 보고 → 필요한 shard 만 골라 읽기.
+   - 새 정보 추가 시 — 기존 shard 가 있으면 거기에. 없으면 새 shard 생성 + 루트 TOC 에 한 줄 추가.
+   - shard 가 5KB 넘으면 *반드시* 둘로 쪼개고 상호참조.
+   ```
+
+7. 한 줄 commit — "docs: split SPEC/README/PLAN into TOC + shards"
+
+유지보수 규칙 (마이그레이션 이후 매번):
+
+8. 새 정보 추가 시 — 기존 shard 있으면 거기에, 없으면 새 shard + 루트 TOC 한 줄.
+9. 루트에 살이 붙기 시작하면 shard 로 옮기고 링크만 남긴다. 매번 3KB/50줄 확인.
+10. shard 가 5KB 넘으면 둘로 쪼개고 상호참조.
+
+## Expected result
+
+### 디렉토리 레이아웃
 
 ```
 project/
@@ -66,7 +85,7 @@ project/
 3. 본문 (1~3 섹션, 짧게)
 4. **관련:** `[[other-shard]]` `[[another-shard]]` 링크 줄
 
-### 2. 루트 SPEC.md 템플릿 (얇은 TOC)
+### 루트 SPEC.md 템플릿 (얇은 TOC)
 
 ```markdown
 # Cadence — 명세 TOC
@@ -102,9 +121,7 @@ project/
 - [[PLAN]] — 현재 우선순위
 ```
 
-이 파일이 **3KB 안쪽**, **50줄 안쪽**으로 유지되는지 매번 확인. 살이 붙기 시작하면 shard 로 옮기고 링크만 남긴다.
-
-### 3. shard 내부 템플릿
+### shard 내부 템플릿
 
 ```markdown
 # Crazy Mode — 자유형 그리드 + single-active invariant
@@ -134,43 +151,33 @@ project/
 - [[docs/architecture/storage]] — SwiftData 매핑
 ```
 
-각 shard 끝에는 **관련** 줄로 인접 shard 링크. 사용자 / LLM 이 잘못된 shard 에 떨어져도 옆으로 hop 가능.
+각 shard 끝의 **관련** 줄 덕에 사용자 / LLM 이 잘못된 shard 에 떨어져도 옆으로 hop 가능.
 
-### 4. CLAUDE.md 에서 이 구조 활성화
+성공 판정: 루트가 3KB/50줄 안쪽, 모든 shard 가 1KB~5KB + 4요소 충족, "내가 알고 싶은 거 한 shard 만 읽으면 끝" 상태.
 
-```markdown
-## Docs
+## Failure table
 
-이 프로젝트는 [[docs-toc-shards-style]] 패턴을 따른다.
-- SPEC.md / README.md / PLAN.md 는 인덱스만. 살은 `docs/` 아래.
-- 문서 읽거나 갱신할 때 — 항상 루트 TOC 보고 → 필요한 shard 만 골라 읽기.
-- 새 정보 추가 시 — 기존 shard 가 있으면 거기에. 없으면 새 shard 생성 + 루트 TOC 에 한 줄 추가.
-- shard 가 5KB 넘으면 *반드시* 둘로 쪼개고 상호참조.
-```
+| Symptom | Cause | Fix |
+|---|---|---|
+| shard 가 100바이트짜리 한 문장 | 너무 잘게 쪼갬 — hop 비용이 더 비쌈 | 최소 1KB, 한 화면 분량은 채울 것 |
+| TOC 가 다시 두꺼워짐 | 시간 지나며 살이 다시 붙음 | 정기적으로 (한 마이그레이션 / 큰 PR 끝낼 때마다) 루트 다이어트 |
+| 검색 / hop 안 됨 | shard 끼리 링크 없음 | 모든 shard 끝에 **관련** 줄 강제 |
+| 어떤 shard 인지 못 찾음 | 이름이 추상적 (`misc.md`, `notes.md`) | shard 이름은 검색 가능하게, 구체적으로 |
+| LLM 이 shard 를 다 열어봄 | 루트 인덱스에 한 줄 요약 없음 | 각 링크 옆에 **`— 1~2줄 요약`** 반드시 |
 
-이거 하나면 다음 세션에서 LLM 이 SPEC 전체 로드 안 함.
+## Don't
 
-## 잘못 하면 흔히 나오는 함정
+- 루트 문서에 detail (살) 을 직접 추가 — 항상 shard 로
+- shard 를 `misc.md` / `notes.md` 같은 추상적 이름으로 생성
+- shard 끝 **관련** 줄 생략
+- 5KB 넘은 shard 방치 — 반드시 둘로 쪼개고 상호참조
+- 문서 읽을 때 SPEC 전체 로드 — 루트 TOC 보고 필요한 shard 만
 
-- **shard 가 너무 잘게 쪼개진 경우** — 한 shard 가 100바이트짜리 한 문장. 그러면 hop 비용이 더 비쌈. 최소 1KB, 한 화면 분량은 채울 것.
-- **TOC 가 다시 두꺼워진 경우** — 시간 지나면 살이 다시 붙는다. 정기적으로 (한 마이그레이션 / 큰 PR 끝낼 때마다) 루트 다이어트.
-- **shard 끼리 링크 없는 경우** — 검색 / hop 안 됨. 모든 shard 끝에 **관련** 줄 강제.
-- **이름이 추상적인 경우** (`misc.md`, `notes.md`) — shard 이름은 검색 가능해야 함. 구체적으로.
-- **루트 인덱스에 한 줄 요약 없는 경우** — 그러면 LLM 이 어떤 shard 를 열어야 할지 모르고 다 열어보게 됨. 각 링크 옆에 **`— 1~2줄 요약`** 반드시.
+## Notes
 
-## 마이그레이션 절차 (기존 큰 SPEC.md → TOC + shards)
+**왜:** LLM (자기 자신 포함) 의 attention 머케니즘은 긴 문서의 처음과 끝은 잘 보지만 중간 70~80% 는 자주 빠뜨린다. 또 "SPEC 보고 싶다" 한 마디에 200줄 문서 전체가 컨텍스트에 로드되면 토큰 낭비. 해결책 — 잘 쓰인 책 / 잘 만든 위키처럼 루트는 얇은 TOC + 1~2줄 요약 + 링크만, 살은 작은 shard 로, shard 끼리 `[[wiki-link]]` 상호참조. 결과: LLM 도 사람도 토큰 효율 ↑.
 
-1. `docs/` 디렉토리 만들기.
-2. 기존 SPEC.md 의 섹션 (`##` 단위) 마다 → 같은 이름의 shard 파일로 떼어내기.
-3. 각 shard 머리에 **한 줄** 요약 추가. 꼬리에 **관련** 줄 추가.
-4. SPEC.md 를 비우고, 위 "루트 SPEC.md 템플릿" 형태로 다시 채움.
-5. README.md / PLAN.md 도 동일하게.
-6. CLAUDE.md 에 위 "## Docs" 블록 추가.
-7. 한 줄 commit — "docs: split SPEC/README/PLAN into TOC + shards"
-
-## 사용자 의도
-
-이 패턴은 사용자 본인 (Heejin) 이 *반복적으로* 요청한 것:
+**사용자 의도:** 이 패턴은 사용자 본인 (Heejin) 이 *반복적으로* 요청한 것:
 > "READme.md SPEC.md 등은 20K가 최대이지만, 마치 잘 짜여진 글을 보듯이 각각을 최대한 잘게 쪼개서 관리하고, 상호참조가 되도록 만들어. ... attention 머케니즘이 가장 처음과 끝만 보기 떄문에 이런것들을 바잊하게 최대한 짧고 조각내서"
 
 즉 단순 "TOC 추가" 가 아니라 **attention 한계를 의식한 능동적 토큰 절약 + 문서 가독성** 의 의도.

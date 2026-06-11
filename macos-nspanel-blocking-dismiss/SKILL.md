@@ -5,9 +5,11 @@ description: macOS NSPanel overlay 가 "사용자가 무조건 봐야 한다" �
 
 # macOS NSPanel overlay — 강제 deliberate dismiss
 
-## 증상 / 안티패턴
+## Trigger
 
-페이즈 boundary / 휴식 알림 / 강한 confirmation 용 NSPanel overlay 를 SwiftUI 로 만듦. 의도는 "사용자가 *정신차리고* 액션 버튼을 눌러야 닫힘". 하지만 default 구현:
+- macOS app 의 attention-heavy modal / overlay 만들 때 (페이즈 boundary / 휴식 알림 / 강한 confirmation 용 NSPanel).
+- 사용자 피드백 (그대로 매칭): "알림이 너무 쉽게 꺼진다", "정확히 버튼을 눌러야 닫히게", "키보드로 못 끄게".
+- 코드에서 다음 안티패턴이 보일 때 — 의도는 "사용자가 *정신차리고* 액션 버튼을 눌러야 닫힘" 인데 default 구현:
 
 ```swift
 ZStack {
@@ -31,28 +33,13 @@ let panel = NSPanel(...)
 panel.becomesKeyOnlyIfNeeded = false       // ← 함정 #3
 ```
 
-사용자가 dismiss 하는 방법:
-- 백드롭 어디든 click → dismiss
-- Return 키 → dismiss
-- Escape 키 → dismiss
-- Space 키 (focused button 의 default activation) → dismiss
-- Cmd+W 같은 system shortcut → dismiss 가능
+이 구현에서 사용자가 dismiss 하는 방법: 백드롭 어디든 click → dismiss / Return 키 → dismiss / Escape 키 → dismiss / Space 키 (focused button 의 default activation) → dismiss / Cmd+W 같은 system shortcut → dismiss 가능. → 사용자가 alert 를 *눈으로 인지하지도 않고* 손가락 반사 / 키보드 반사로 닫음. 알림의 핵심 목적 (의식적 break / 행동 변화) 무력화.
 
-→ 사용자가 alert 를 *눈으로 인지하지도 않고* 손가락 반사 / 키보드 반사로 닫음. 알림의 핵심 목적 (의식적 break / 행동 변화) 무력화.
+## Steps
 
-## 진짜 원인
+네 layer 를 **모두** 적용한다 (defense in depth — 한 layer 만 의존하면 다른 OS 버전 / SwiftUI 업데이트로 깨질 수 있음).
 
-세 layer 에 dismiss path 가 열려 있음:
-
-1. **SwiftUI 레벨** — backdrop view 의 tap gesture + Button 의 keyboardShortcut 들이 명시적으로 dismiss 트리거.
-2. **AppKit 레벨** — NSPanel 이 default 로 key window 가 됨 → 키 입력이 panel content view 에 전달 → focused Button 이 Space / Return 받음.
-3. **System 레벨** — Cmd+W, Cmd+. (cancel), Cmd+Period 등 system-level shortcut 이 active window 에 dispatch.
-
-한 layer 만 막아도 다른 layer 가 뚫림. **Defense in depth** 필요.
-
-## 네 layer fix
-
-### Layer 1: backdrop 에 tap gesture 안 붙임
+1. **Layer 1 — backdrop 에 tap gesture 안 붙임.** `.onTapGesture` 와 `.contentShape(Rectangle())` 둘 다 제거 (`.contentShape` 만 있어도 hit-test 영역 확장하는 의도가 있어 보임. 진짜 백드롭이 dim 만 해야 한다는 의도라면 `.contentShape` 도 필요 없음):
 
 ```swift
 ZStack {
@@ -66,9 +53,7 @@ ZStack {
 }
 ```
 
-`.contentShape(Rectangle())` 도 같이 빼야 함 — `.contentShape` 만 있어도 hit-test 영역 확장하는 의도가 있어 보임. 진짜 백드롭이 dim 만 해야 한다는 의도라면 `.contentShape` 도 필요 없음.
-
-### Layer 2: Button 에 keyboardShortcut 안 붙임
+2. **Layer 2 — Button 에 keyboardShortcut 안 붙임.** `.keyboardShortcut(.return)` 와 `.keyboardShortcut(.escape)` 두 줄 다 제거. 추가로 `.keyboardShortcut(.defaultAction)` 류도 명시되어 있으면 제거:
 
 ```swift
 Button("Got it", action: onDismiss)
@@ -77,9 +62,7 @@ Button("Got it", action: onDismiss)
     // Intentionally NO .keyboardShortcut — must move cursor + click.
 ```
 
-`.keyboardShortcut(.return)` 와 `.keyboardShortcut(.escape)` 두 줄 다 제거. 추가로 `.keyboardShortcut(.defaultAction)` 류도 명시되어 있으면 제거.
-
-### Layer 3: NSPanel 이 key window 가 못 되게 (가장 강력)
+3. **Layer 3 — NSPanel 이 key window 가 못 되게 (가장 강력).** subclass 로 차단:
 
 ```swift
 private final class HardenedPanel: NSPanel {
@@ -101,19 +84,9 @@ let panel = HardenedPanel(
 
 이게 진짜 방어선. SwiftUI 의 `.keyboardShortcut` 을 SwiftUI 측에서 빼더라도 NSPanel 이 key 면 어떤 식으로든 키 이벤트 누출 가능성. NSPanel 레벨 차단이 *가장 확실*.
 
-### Layer 4: becomesKeyOnlyIfNeeded = true
+4. **Layer 4 — `panel.becomesKeyOnlyIfNeeded = true` 설정.** `canBecomeKey: false` 에 가려져 무의미해질 수 있지만, 두 가지 이유로 같이 설정: (a) Defense in depth — `canBecomeKey` override 가 다른 곳에서 실수로 풀려도 이 플래그가 마지막 방어선. (b) 의도 명시 — 코드 읽는 사람한테 "이 panel 은 key 가 되면 안 된다" 신호. 기본값은 `false` 인 경우가 흔함 (혹은 명시 안 함). 명시적 `true` 로 의도 보임.
 
-```swift
-panel.becomesKeyOnlyIfNeeded = true
-```
-
-`canBecomeKey: false` 에 가려져 무의미해질 수 있지만, 두 가지 이유로 같이 설정:
-- Defense in depth — `canBecomeKey` override 가 다른 곳에서 실수로 풀려도 이 플래그가 마지막 방어선.
-- 의도 명시 — 코드 읽는 사람한테 "이 panel 은 key 가 되면 안 된다" 신호.
-
-기본값은 `false` 인 경우가 흔함 (혹은 명시 안 함). 명시적 `true` 로 의도 보임.
-
-## 전체 패턴
+5. 전체 패턴으로 조립:
 
 ```swift
 @MainActor
@@ -192,38 +165,36 @@ private struct AlertView: View {
 }
 ```
 
-## 언제 이게 *과도한가*
+## Expected result
 
-이 패턴은 *사용자가 무조건 봐야 한다* 인 케이스 한정:
-
-- 휴식 / break 알림 (사용자의 자기관리)
-- 페이즈 종료 / 세션 끝 (의식적 stop)
-- 위험한 액션 confirmation (delete-all, force-quit)
-- 보안 prompt
-
-다음에는 *적용하지 말 것* (사용자 frustration):
-- 일반 정보성 toast → `.thinMaterial` HUD 로 충분
-- 흔히 뜨는 dialog → 표준 NSAlert 또는 SwiftUI .alert
-- 사용자가 *명시적으로 띄운* sheet / popover → 표준 dismiss 가능해야 함
-
-## 접근성 고려
-
-`.keyboardShortcut` 빼고 NSPanel 이 key 못 되면 **VoiceOver / 키보드 only 사용자가 dismiss 불가**. 진짜 a11y 가 필요한 앱이면:
-
-- 일반 키 입력은 차단하되 VoiceOver 만 통과시키는 별도 path (어렵고 모호)
-- 또는 a11y 사용자만을 위한 "Use Auto-dismiss" 옵션 — Settings 에 노출
-- 또는 접근성 모드 감지해서 (`NSWorkspace.shared.isVoiceOverEnabled` 같은) keyboard 차단 완화
-
-이 트레이드오프 의식적으로 결정. attention 우선 vs a11y 우선.
-
-## Verification
-
+전부 수동으로 확인:
 - 백드롭 다양한 위치 click → 닫히지 않아야 함
 - Return 키, Escape 키, Space 키 → 닫히지 않아야 함
 - Cmd+W → 닫히지 않아야 함
 - 진짜 버튼 click → 닫혀야 함
 
-## 관련 스킬
+## Failure table
 
-- `[[macos-nspanel-screensaver-overlay]]` — NSPanel screen-saver level 자체 만들기. 이 스킬은 그 위에 *dismiss 강도 조절* 만 다룸.
-- `[[swiftui-stroke-only-shape-hittest]]` — 반대 함정 — hit-test 영역이 *너무 좁아서* 클릭이 안 잡힘.
+| Symptom | Cause | Fix |
+|---|---|---|
+| 백드롭 클릭으로 닫힘 | backdrop 에 `.onTapGesture` / `.contentShape(Rectangle())` 잔존 | Layer 1 — 둘 다 제거 |
+| Return / Escape 로 닫힘 | Button 에 `.keyboardShortcut(.return)` / `.keyboardShortcut(.escape)` / `.defaultAction` 잔존 | Layer 2 — 전부 제거 |
+| Space 로 닫힘 | NSPanel 이 key window → focused Button 이 Space / Return 받음 | Layer 3 — `canBecomeKey: false` + `canBecomeMain: false` subclass |
+| Cmd+W / Cmd+. (cancel) / Cmd+Period 로 닫힘 | system-level shortcut 이 active window 에 dispatch | Layer 3 으로 key window 차단 |
+| 한 layer 만 막았는데 여전히 뚫림 | dismiss path 가 세 layer 에 열려 있음: (1) SwiftUI 레벨 — backdrop tap gesture + Button keyboardShortcut, (2) AppKit 레벨 — NSPanel 이 default 로 key window 가 됨 → 키 입력이 panel content view 에 전달, (3) System 레벨 — Cmd+W 등 | 네 layer 동시 적용 |
+| 다른 OS 버전 / SwiftUI 업데이트 후 다시 뚫림 | 단일 layer 의존 | Layer 4 포함 defense in depth 유지 |
+| VoiceOver / 키보드 only 사용자가 dismiss 불가 | `.keyboardShortcut` 제거 + key window 차단의 의도된 trade-off | Notes 의 접근성 옵션 중 택 1 |
+
+## Don't
+
+- ❌ 일반 정보성 toast 에 이 패턴 적용 — `.thinMaterial` HUD 로 충분 (사용자 frustration)
+- ❌ 흔히 뜨는 dialog 에 적용 — 표준 NSAlert 또는 SwiftUI .alert 사용
+- ❌ 사용자가 *명시적으로 띄운* sheet / popover 에 적용 — 표준 dismiss 가능해야 함
+- ❌ Layer 하나만 적용하고 끝내기 — 한 layer 만 의존하면 다른 OS 버전 / SwiftUI 업데이트로 깨질 수 있음
+- ❌ `canBecomeKey: false` 있으니 Layer 4 생략 — override 가 실수로 풀릴 때의 마지막 방어선 + 의도 명시 역할
+
+## Notes
+
+- 적용 대상 — 이 패턴은 *사용자가 무조건 봐야 한다* 인 케이스 한정: 휴식 / break 알림 (사용자의 자기관리), 페이즈 종료 / 세션 끝 (의식적 stop), 위험한 액션 confirmation (delete-all, force-quit), 보안 prompt.
+- 접근성 고려 — `.keyboardShortcut` 빼고 NSPanel 이 key 못 되면 **VoiceOver / 키보드 only 사용자가 dismiss 불가**. 진짜 a11y 가 필요한 앱이면: (1) 일반 키 입력은 차단하되 VoiceOver 만 통과시키는 별도 path (어렵고 모호), (2) 또는 a11y 사용자만을 위한 "Use Auto-dismiss" 옵션 — Settings 에 노출, (3) 또는 접근성 모드 감지해서 (`NSWorkspace.shared.isVoiceOverEnabled` 같은) keyboard 차단 완화. 이 트레이드오프 의식적으로 결정 — attention 우선 vs a11y 우선.
+- 관련 스킬: `[[macos-nspanel-screensaver-overlay]]` — NSPanel screen-saver level 자체 만들기. 이 스킬은 그 위에 *dismiss 강도 조절* 만 다룸. / `[[swiftui-stroke-only-shape-hittest]]` — 반대 함정 — hit-test 영역이 *너무 좁아서* 클릭이 안 잡힘.

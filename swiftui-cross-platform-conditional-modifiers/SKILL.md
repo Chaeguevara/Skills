@@ -5,9 +5,16 @@ description: SwiftUI 의 많은 modifier 가 특정 플랫폼에서 unavailable 
 
 # 한 줄 modifier 만 platform-conditional — 파일 전체는 공유 유지
 
-`App/Shared/Views/Foo.swift` 같은 multi-platform 공유 파일에서 한쪽 플랫폼에만 없는 modifier 가 빌드를 깨뜨리는 경우. 파일 전체를 분기하지 말고 *해당 한 줄만* conditional 로 감싼다.
+## Trigger
 
-## 자주 깨지는 modifier 별 패턴
+- `App/Shared/Views/*.swift` 같은 multi-platform 공유 SwiftUI 파일 작성/수정 시
+- 빌드 에러: `error: 'X' is unavailable in watchOS` / `is unavailable in macOS`
+- 빌드 에러: `no member 'textInputAutocapitalization'`
+- `popover` / `roundedBorder` / `navigationBarTitleDisplayMode` / `keyboardShortcut(Optional)` 관련 빌드 에러
+
+## Steps
+
+1. 깨진 modifier 를 아래 표에서 찾아 패턴 결정:
 
 | Modifier | 사용 가능한 플랫폼 | 패턴 |
 |---|---|---|
@@ -18,10 +25,10 @@ description: SwiftUI 의 많은 modifier 가 특정 플랫폼에서 unavailable 
 | `.menuBarExtraStyle(.window)` | macOS only | `#if os(macOS)` |
 | `.windowResizability(...)` | macOS only | `#if os(macOS)` |
 | `.defaultSize(width:height:)` | macOS / visionOS only | `#if os(macOS)` |
-| `.keyboardShortcut(_:modifiers:)` (need non-Optional KeyEquivalent) | all platforms | ViewModifier wrap (아래) |
-| `UIColor` / `NSColor` 사용처 | iOS / macOS 분기 | `PlatformColorShim` 패턴 |
+| `.keyboardShortcut(_:modifiers:)` (need non-Optional KeyEquivalent) | all platforms | ViewModifier wrap (step 3) |
+| `UIColor` / `NSColor` 사용처 | iOS / macOS 분기 | `PlatformColorShim` 패턴 (step 4) |
 
-## 패턴 1 — 한 줄 inline conditional
+2. **패턴 1 — 한 줄 inline conditional.** modifier 가 표의 단순 `#if` 케이스면 *해당 한 줄만* 감싼다. 파일 전체 분기 금지. modifier 가 view chain 의 중간이어도 OK — `#if/#endif` 가 modifier 위치에 들어감. 가장 흔하고 가장 단순.
 
 ```swift
 TextField("e.g. Work…", text: $label)
@@ -35,13 +42,7 @@ TextField("Note…", text: $noteDraft)
     #endif
 ```
 
-특징:
-- modifier 가 view chain 의 중간이어도 OK — `#if/#endif` 가 modifier 위치에 들어감
-- 가장 흔하고 가장 단순
-
-## 패턴 2 — `ViewModifier` 추출 (조건이 더 복잡하거나 재사용)
-
-`keyboardShortcut(_:modifiers:)` 가 non-Optional `KeyEquivalent` 를 요구해서 `Optional<KeyEquivalent>` 를 못 넘기는 케이스:
+3. **패턴 2 — `ViewModifier` 추출.** 조건: modifier 가 non-Optional 인자를 요구하거나 (예: `keyboardShortcut(_:modifiers:)` 가 non-Optional `KeyEquivalent` 를 요구해서 `Optional<KeyEquivalent>` 를 못 넘기는 케이스), 같은 conditional 을 2곳 이상에서 재사용할 때.
 
 ```swift
 #if os(macOS)
@@ -66,9 +67,7 @@ ForEach(tasks.enumerated().map(...)) { index, task in
 }
 ```
 
-## 패턴 3 — platform-specific 색/타입 변환 (별도 shim)
-
-`UIColor` / `NSColor` 같은 framework 차이는 한 곳에서 흡수:
+4. **패턴 3 — platform-specific 색/타입 shim.** `UIColor` / `NSColor` 같은 framework 차이는 한 파일에서 흡수:
 
 ```swift
 // PlatformShims.swift
@@ -97,10 +96,9 @@ enum ColorRef { case platformBackground }
 
 view 코드에선 `Color(.platformBackground)` 만 쓰면 끝.
 
-## 자주 깨지는 진단
+5. 세 플랫폼 모두 빌드해서 unavailable 에러를 한 번에 모은다:
 
 ```bash
-# 한 번에 다 보기 — 각 플랫폼 빌드해서 unavailable 에러 모으기
 for platform in macOS "iOS Simulator" "watchOS Simulator"; do
     echo "=== $platform ==="
     DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild \
@@ -113,15 +111,31 @@ for platform in macOS "iOS Simulator" "watchOS Simulator"; do
 done
 ```
 
-## 회피해야 할 잘못된 fix
+## Expected result
+
+- step 5 의 grep 출력이 세 플랫폼 모두 빈 줄 (unavailable / no member / cannot find 에러 0건)
+- 파일은 여전히 모든 타겟에서 공유 컴파일됨 — 타겟별 exclude 없음
+
+## Failure table
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| `'X' is unavailable in watchOS/macOS` | modifier 가 해당 플랫폼에 없음 | step 1 표대로 한 줄 `#if` 감싸기 |
+| `no member 'textInputAutocapitalization'` | iOS-only modifier 를 다른 플랫폼에서 컴파일 | `#if os(iOS)` 감싸기 |
+| 다른 플랫폼에서 missing type 에러 cascade | 파일 전체를 `#if os(iOS)` 로 감싸서 view 자체가 사라짐 | 파일 분기 풀고 한 줄만 감싸기 |
+| `keyboardShortcut` 에 Optional 못 넘김 | non-Optional `KeyEquivalent` 요구 | step 3 ViewModifier wrap |
+| `UIColor` / `NSColor` cannot find | UIKit/AppKit framework 차이 | step 4 PlatformShims |
+
+## Don't
 
 - ❌ 파일 전체를 `#if os(iOS)` 로 감싸기 — 컴파일은 통과해도 다른 플랫폼에서 view 자체가 사라져 missing type 에러 cascade
 - ❌ `if #available(iOS 17.0, *)` 로 분기 — availability check 는 *런타임* OS 버전이지, 컴파일 타겟 플랫폼 (iOS vs macOS) 분기가 아님. 둘은 다른 차원.
 - ❌ macOS / watchOS 용 별도 view 파일을 따로 만들기 — code duplication. 90% 동일한 view 를 두 번 유지하면 drift.
 - ❌ Project.yml 에서 파일을 특정 타겟에서 exclude — exclude path 가 fragile, xcodegen regen 시 깨짐 위험
 
-## 관련 skill
+## Notes
 
+관련 skill:
 - `[[swiftui-list-selection-ios-optional]]` — iOS `List(selection:)` 가 Optional binding 만 받는 별개 케이스
 - `[[swiftui-window-defaultsize]]` — `.defaultSize` 가 macOS-only 인 케이스
 - `[[swiftui-menubarextra-no-timelineview]]` — macOS-only `MenuBarExtra` 의 특수 케이스
