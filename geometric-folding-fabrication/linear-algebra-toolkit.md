@@ -105,4 +105,6 @@ For prescribed actuator velocities, use complete-solution structure: every solut
 | $A^+ = V\Sigma^+U^T$ | least-squares / min-norm | minimal actuation effort |
 | $B = M^{-1}AM$ | rank, $\lambda$, det invariant | CP ↔ folded coordinates; per-panel isometry |
 
+Same SVD does the **shape-registration / inspection** job (measure-vs-model): the best rigid fit of a scan to the model = SVD of the cross-covariance (orthogonal Procrustes, the ICP inner step) — see **cad-cam-surfaces.md** (MIT 2.158J).
+
 Vault deep-dive: `concepts/` notes in the MIT prep vault (`four-fundamental-subspaces`, `incidence-matrix`, `least-squares`, `positive-definite`, `singular-value-decomposition`, `pseudoinverse`, …) and `maps/linear-algebra.md`.

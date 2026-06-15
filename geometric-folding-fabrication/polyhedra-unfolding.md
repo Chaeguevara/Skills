@@ -51,6 +51,8 @@ Complexity (L18): general gluings $2^{\Theta(n)}$, poly-time decision **open**; 
 
 Glue two flat **convex** blanks of equal perimeter rim-to-rim: smooth Alexandrov (Pogorelov 1973) guarantees a unique convex **D-form**; one blank with perimeter halved gives a **pita form** (L17, L19, concepts/d-form). Provable: surface is **crease-free except at the seam** and equals the **convex hull of its seam curve** (Demaine & Price 2009). Recipe: cut two equal-perimeter convex blanks (sheet/fabric/steel), weld/sew the rims — a rigid doubly-curved shell with no forming dies. Mark matching arc-length tics before joining.
 
+> **Smooth-side bridge:** a *developable* surface (Gaussian curvature K = 0) is the smooth analog of a flat net — it unrolls without distortion (cylinders, cones, tangent surfaces). A doubly-curved (K ≠ 0) target cannot flatten (Theorema Egregium) — strip-panelize into developables or use a D-form. The CAD/CAM machinery for K, developability, geodesic seams, and offset/toolpath lives in **cad-cam-surfaces.md** (MIT 2.158J).
+
 ## Pleats, hypars, curved creases — the straight-crease trap
 
 **Nonexistence theorem (L09, concepts/hypar-pleat-folding):** with flat faces, an uncreased flat region stays flat and a **straight crease stays straight**. Hence the concentric-square **hypar** CP has **no folded state with flat faces** — the famous model "exists" only because paper bends between creases (Demaine, Demaine, Hart, Price, Tachi 2009/10).
