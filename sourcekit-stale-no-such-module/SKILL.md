@@ -1,6 +1,6 @@
 ---
 name: sourcekit-stale-no-such-module
-description: Claude Code / IDE diagnostic 에 "No such module 'X'" 가 떴는데 실제 `xcodebuild` 는 통과하는 경우가 흔하다. SourceKit (Apple 의 source-level 분석기) 이 multi-platform framework (WatchKit on macOS host, AppKit on iOS host) 또는 local Swift Package product (`CadenceCore`, 사용자 자작 `MyPackage`) 의 인덱스를 SDK / 빌드 시점 차이로 못 따라잡으면 *false alarm* 으로 module-missing 보고. 이거 보고 agent 가 panic 해서 `import` 들어내거나 `#if canImport()` 우회 추가하면 실제 빌드를 깸. 트리거 — Claude Code 의 `<new-diagnostics>` 에 "No such module 'WatchKit'" / "No such module 'CadenceCore'" / "No such module 'CoreNFC'" 같은 메시지가 떴는데 (1) 그 `import` 가 원래 코드에 있었음, (2) 같은 파일이 직전에 빌드 통과한 적 있음, (3) xcodebuild 가 SUCCEEDED 임. 올바른 반응 — *무시*. 실제 빌드 결과를 source of truth 로. 사용자한테 알릴 때도 "SourceKit stale diagnostic, 빌드는 정상" 한 줄 코멘트.
+description: Claude Code / IDE diagnostic 에 "No such module 'X'" 가 떴는데 실제 `xcodebuild` 는 통과하는 false alarm. SourceKit 이 multi-platform framework (WatchKit on macOS host, AppKit on iOS host) 또는 local Swift Package product (`CadenceCore` 등) 인덱스를 SDK / 빌드 시점 차이로 못 따라잡아서 module-missing 오보. 보고 panic 해서 `import` 들어내거나 `#if canImport()` 우회 추가하면 실제 빌드를 깸. 트리거 — Claude Code 의 `<new-diagnostics>` 에 "No such module 'WatchKit'" / "No such module 'CadenceCore'" / "No such module 'CoreNFC'" 같은 메시지가 떴는데 (1) 그 `import` 가 원래 코드에 있었음, (2) 같은 파일이 직전에 빌드 통과한 적 있음, (3) xcodebuild 가 SUCCEEDED 임. 올바른 반응 — *무시*, 실제 빌드 결과를 source of truth 로.
 ---
 
 # SourceKit "No such module 'X'" — false alarm 인식
