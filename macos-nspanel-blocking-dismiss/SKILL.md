@@ -1,6 +1,6 @@
 ---
 name: macos-nspanel-blocking-dismiss
-description: macOS NSPanel overlay 가 "사용자가 무조건 봐야 한다" 인 케이스 (phase boundary alert, break reminder, focus session 끝, emergency confirmation 등) 일 때, default NSPanel + SwiftUI Button 패턴은 사용자가 *너무 쉽게* dismiss 함 — 백드롭 어디든 클릭하면 닫히고 Return / Escape / Space 키 하나로 닫힘. 사용자가 alert 를 *보지도 않고* 무시할 수 있음. 트리거 — macOS app 의 attention-heavy modal / overlay 만들 때, 사용자가 "알림이 너무 쉽게 꺼진다" / "정확히 버튼을 눌러야 닫히게" / "키보드로 못 끄게" 같은 피드백, 페이즈 종료 / break 알림 / 강한 confirmation 이 필요한 NSPanel 패턴. 한 줄 fix (defense in depth) — (1) 백드롭 `Rectangle()` 에 `.onTapGesture` 안 붙임, (2) Button 에 `.keyboardShortcut(.return)` / `.keyboardShortcut(.escape)` 안 붙임, (3) NSPanel subclass 로 `canBecomeKey: false` + `canBecomeMain: false` (키 이벤트가 panel 에 닿지 않음), (4) `becomesKeyOnlyIfNeeded = true`. 네 layer 동시 적용 — 한 layer 만 의존하면 다른 OS 버전 / SwiftUI 업데이트로 깨질 수 있음.
+description: macOS NSPanel overlay 가 "사용자가 무조건 봐야 한다" 인 케이스 (phase boundary alert, break reminder, focus session 끝, emergency confirmation 등) 일 때, default NSPanel + SwiftUI Button 패턴은 사용자가 *너무 쉽게* dismiss 함 — 백드롭 어디든 클릭하면 닫히고 Return / Escape / Space 키 하나로 닫힘. 사용자가 alert 를 *보지도 않고* 무시할 수 있음. 트리거 — macOS app 의 attention-heavy modal / overlay 만들 때, 사용자가 "알림이 너무 쉽게 꺼진다" / "정확히 버튼을 눌러야 닫히게" / "키보드로 못 끄게" 같은 피드백, 페이즈 종료 / break 알림 / 강한 confirmation 이 필요한 NSPanel 패턴. 본문에 defense-in-depth 4-layer fix (onTapGesture 제거, keyboardShortcut 제거, NSPanel `canBecomeKey`/`canBecomeMain` false).
 ---
 
 # macOS NSPanel overlay — 강제 deliberate dismiss
