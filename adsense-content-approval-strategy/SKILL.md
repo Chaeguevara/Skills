@@ -1,6 +1,6 @@
 ---
 name: adsense-content-approval-strategy
-description: Content strategy for getting a new site approved by Google AdSense on the first or second submission. Distinct from `nextjs-adsense-script` (script tag mechanics) — this skill is about what to ship, not how to wire the SDK. Triggers when applying to AdSense for a fresh site, when an application is rejected for "low value content"/"insufficient content"/"site doesn't comply with policies", when deciding which pages to expose to the AdSense crawler, or when planning the page tree for a directory/listing/database site that wants ad monetization. Cross-project — applies to any content site (blog, directory, guide hub, listing aggregator) that monetizes via AdSense.
+description: Content strategy for getting a new site approved by Google AdSense on the first or second submission. Distinct from `nextjs-adsense-script` (script tag mechanics) — this skill is about what to ship, not how to wire the SDK. Triggers when applying to AdSense for a fresh site, when an application is rejected for "low value content"/"insufficient content"/"site doesn't comply with policies", when deciding which pages to expose to the AdSense crawler, or when planning the page tree for any content site that wants ad monetization (blog, directory, guide hub, listing aggregator, database/listing site).
 disable-model-invocation: false
 ---
 

@@ -1,6 +1,6 @@
 ---
 name: swift6-appintent-static-let
-description: Swift 6 strict concurrency (`SWIFT_STRICT_CONCURRENCY=complete`) 에서 `AppIntent` / `LiveActivityIntent` / `WidgetConfigurationIntent` 의 `static var title`, `static var description`, `static var openAppWhenRun`, `static var parameterSummary` 등은 컴파일 에러 — "Static property is not concurrency-safe because it is nonisolated global shared mutable state". 트리거 — Swift 6 strict concurrency 켠 프로젝트에서 AppIntent / LiveActivityIntent / WidgetIntent 작성 시, `static var title: LocalizedStringResource` 패턴 보일 때, "is not concurrency-safe because it is nonisolated global shared mutable state" 에러. 한 줄 fix — `static var` → `static let` 전체 일괄 변환.
+description: Swift 6 strict concurrency (`SWIFT_STRICT_CONCURRENCY=complete`) 에서 `AppIntent` / `LiveActivityIntent` / `WidgetConfigurationIntent` 의 `static var title`, `static var description`, `static var openAppWhenRun`, `static var parameterSummary` 등은 컴파일 에러 — "Static property is not concurrency-safe because it is nonisolated global shared mutable state". 트리거 — Swift 6 strict concurrency 켠 프로젝트에서 AppIntent / LiveActivityIntent / WidgetIntent 작성 시, `static var title: LocalizedStringResource` 패턴이나 위 에러가 보일 때. 한 줄 fix — `static var` → `static let` 전체 일괄 변환.
 ---
 
 # Swift 6 strict concurrency + AppIntent — `static let` 의무화

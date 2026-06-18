@@ -42,3 +42,62 @@ sfsymbols-numeric-circle-range-50, swiftui-stroke-only-shape-hittest,
 swiftdata-add-field-migration — all ~900+ chars). Merge clusters still need
 real-redundancy verification before acting (geometric-folding vs
 -fabrication and the two macos-nspanel skills are the closest pairs).
+
+---
+
+## 2026-06-18 (UTC) — run 2
+
+**Action:** Continued the next tier. Tightened the `description:` of 5 more
+bloated skills, again removing only prose redundant with the body (duplicated
+trigger lists, and error strings repeated twice within the same description).
+Kept EVERY trigger keyword, framework/API name, verbatim user phrase, and
+verbatim error string (each kept at least once).
+
+Per-skill reasoning:
+- `adsense-content-approval-strategy` — dropped the trailing "Cross-project —
+  applies to any content site …" sentence that re-listed the same
+  directory/listing/blog targets already named; folded blog/directory/guide
+  hub/listing aggregator/database into the page-tree clause. Rejection
+  strings, crawler, `nextjs-adsense-script` cross-ref preserved.
+- `swift6-sending-non-sendable-apple-types` — the error
+  `"sending 'X' risks causing data races"` appeared twice; removed the second
+  copy plus a redundant "Swift 6 strict concurrency 환경에서". All framework
+  types (ActivityKit/WatchConnectivity/Combine/CoreBluetooth) + fix kept.
+- `swiftui-inline-textfield-vs-sheet` — collapsed the verbose code-signature
+  tail (placeholder/$binding, `{ focused = true/false }`, border opacity/width
+  prose) to the bare API names; all three user phrases, SessionNotesPanel,
+  @FocusState/.submitLabel(.done)/.onSubmit kept.
+- `swift6-appintent-static-let` — removed the duplicate
+  "is not concurrency-safe …" error string (kept once verbatim); all intent
+  protocol names + `static var`→`static let` fix kept.
+- `macos-sandbox-savepanel-entitlement` — dropped the "read-write 켰다고 전체
+  disk 접근 아님 …" reassurance that already lives in the body `## Don't`. Full
+  verbatim console string + triggers + entitlement fix kept.
+
+Validated: frontmatter parses, `name` == directory, description non-empty for
+all 5 (same unquoted plain-scalar style).
+
+| skill | desc chars | delta |
+|---|---|---|
+| adsense-content-approval-strategy | 669→603 | −66 |
+| swift6-sending-non-sendable-apple-types | 700→625 | −75 |
+| swiftui-inline-textfield-vs-sheet | 638→481 | −157 |
+| swift6-appintent-static-let | 627→551 | −76 |
+| macos-sandbox-savepanel-entitlement | 613→546 | −67 |
+
+**Total:** 3247→2806 chars (−441, ~14%, ≈145 tokens of eager context saved
+per session).
+
+**Evaluated but REJECTED this run:** `geometric-folding-fabrication` (957) —
+its length is mostly irreducible keyword lists (MIT course tags + the full
+fabrication trigger taxonomy); best safe rewrite netted only ~−21, not worth
+the discoverability risk. `mit-ocw-vault` (714) — already tight, keyword-dense
+routing table, no prose to cut. `sfsymbols-numeric-circle-range-50` (735) and
+`swiftui-text-timerinterval-pitfalls` (764) — dense Korean with verbatim
+console/error clusters and mechanism explanation; little pure-prose slack,
+deferred.
+
+**Next-run candidates:** sfsymbols-numeric-circle-range-50 and
+swiftui-text-timerinterval-pitfalls (attempt only the clear prose slack),
+swiftui-stroke-only-shape-hittest (621), mobile-header-info-architecture
+(615), swift6-appintent done. Merge clusters still unverified.
