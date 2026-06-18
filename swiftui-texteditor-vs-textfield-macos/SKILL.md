@@ -1,6 +1,6 @@
 ---
 name: swiftui-texteditor-vs-textfield-macos
-description: SwiftUI `TextField(text:axis:.vertical)` 는 macOS 에서 Return 키가 **commit** 으로 동작 (= 줄바꿈 안 됨). 사용자가 Enter 눌러도 새 줄 안 생겨서 "엔터 안 먹는다" 컴플레인. iOS / iPadOS 에서는 자동 줄바꿈 / wrap 됨 (Done 버튼 dismiss). 트리거 — 노트 / 메모 / multi-line input 을 cross-platform SwiftUI 로 구현, 사용자가 "엔터 안 먹는다" / "줄바꿈 안 된다" / "한 줄로 다 들어간다" 라고 보고할 때, macOS 빌드만 다른 키 입력 동작 보일 때. 한 줄 fix — `#if os(macOS)` `TextEditor` 분기 (native AppKit NSTextView, Return = newline) + placeholder 가 없으므로 `ZStack(alignment: .topLeading) { Text(hint).allowsHitTesting(false) when empty; TextEditor }`. iOS 는 기존 TextField(axis:.vertical) + lineLimit 유지.
+description: SwiftUI `TextField(text:axis:.vertical)` 는 macOS 에서 Return 키가 **commit** 으로 동작 (= 줄바꿈 안 됨). 사용자가 Enter 눌러도 새 줄 안 생겨서 "엔터 안 먹는다" 컴플레인. iOS / iPadOS 에서는 자동 줄바꿈 / wrap 됨 (Done 버튼 dismiss). 트리거 — 노트 / 메모 / multi-line input 을 cross-platform SwiftUI 로 구현, 사용자가 "엔터 안 먹는다" / "줄바꿈 안 된다" / "한 줄로 다 들어간다" 라고 보고할 때, macOS 빌드만 다른 키 입력 동작 보일 때. Fix 는 macOS 만 `TextEditor` (native NSTextView, Return = newline) 로 분기, iOS 는 기존 `TextField(axis:.vertical)` 유지.
 ---
 
 # `TextEditor` vs `TextField(axis:.vertical)` — macOS Return 함정
