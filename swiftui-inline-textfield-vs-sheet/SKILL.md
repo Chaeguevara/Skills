@@ -1,6 +1,6 @@
 ---
 name: swiftui-inline-textfield-vs-sheet
-description: 짧은 단일 값 (vision statement, 한 줄 라벨, 짧은 이름, 한 줄 메모) 캡처할 때 sheet / popover 띄우지 말고 그 자리에서 inline `TextField` + `@FocusState` 가 정답. 사용자한테 surface 하나 덜 보이고 키 하나로 끝남. 트리거 — SwiftUI 에 짧은 user-editable 텍스트 필드 추가 요청, 기존 프로젝트에 `SessionNotesPanel` 같은 sheet/popover 노트 패턴이 있어서 본능적으로 그 패턴을 적용하려 할 때, 사용자가 "창 띄우지 말고 그냥 거기다 써" / "그 위에 쓰면 될 거 같은데" / "한 surface 에서 끝내자" 같은 피드백 줄 때. 핵심 패턴 — capsule background + `TextField(placeholder, text: $binding)` + `@FocusState` + `.onTapGesture { focused = true }` 로 배경 영역 클릭도 focus + `.submitLabel(.done)` + `.onSubmit { focused = false }` + 포커스 상태 따라 border opacity / width 살짝 변화 (native focus ring 같은 affordance).
+description: 짧은 단일 값 (vision statement, 한 줄 라벨, 짧은 이름, 한 줄 메모) 캡처할 때 sheet / popover 띄우지 말고 그 자리에서 inline `TextField` + `@FocusState` 가 정답. 사용자한테 surface 하나 덜 보이고 키 하나로 끝남. 트리거 — SwiftUI 에 짧은 user-editable 텍스트 필드 추가 요청, 기존 프로젝트에 `SessionNotesPanel` 같은 sheet/popover 노트 패턴이 있어서 본능적으로 그 패턴을 적용하려 할 때, 사용자가 "창 띄우지 말고 그냥 거기다 써" / "그 위에 쓰면 될 거 같은데" / "한 surface 에서 끝내자" 같은 피드백 줄 때. 핵심 패턴 (body 참고) — capsule + `TextField` + `@FocusState` + `.submitLabel(.done)` / `.onSubmit`.
 ---
 
 # 짧은 값 캡처는 sheet 띄우지 말고 inline TextField

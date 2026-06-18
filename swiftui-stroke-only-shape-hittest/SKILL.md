@@ -1,6 +1,6 @@
 ---
 name: swiftui-stroke-only-shape-hittest
-description: SwiftUI `RoundedRectangle().strokeBorder(...)` 또는 `.stroke(...)` 만 적용된 shape 은 hit-test 영역이 *그려진 선 픽셀만* 있음 — 내부는 hit area 0. 그 안에 Button label / Image / Text 가 있어도 사용자가 점선 *사이* 의 빈 공간 또는 가운데를 탭하면 안 잡힘. "히트박스가 너무 작다", "딱 그림 위를 눌러야만 된다" 사용자 컴플레인. 트리거 — dashed border / outline 만 있는 "+Add" 카드 / placeholder 셀 / empty-state 액션, `Button { ... } label: { ... .background { RoundedRectangle(...).strokeBorder(...) } }` 패턴, `Color.clear` 만 깔고 hit-test 안 잡힌다고 한탄할 때, OnboardingView 같은 곳에서 카드 가운데가 안 눌릴 때. 한 줄 fix — `.contentShape(.rect(cornerRadius: N))` 명시 + 추가 안전망으로 near-invisible fill (`Color(white: 0.5, opacity: 0.001)`) 까지.
+description: SwiftUI `RoundedRectangle().strokeBorder(...)` 또는 `.stroke(...)` 만 적용된 shape 은 hit-test 영역이 *그려진 선 픽셀만* 있음 — 내부는 hit area 0. 그 안에 Button label / Image / Text 가 있어도 사용자가 점선 *사이* 의 빈 공간 또는 가운데를 탭하면 안 잡힘. "히트박스가 너무 작다", "딱 그림 위를 눌러야만 된다" 사용자 컴플레인. 트리거 — dashed border / outline 만 있는 "+Add" 카드 / placeholder 셀 / empty-state 액션, `Button { ... } label: { ... .background { RoundedRectangle(...).strokeBorder(...) } }` 패턴, `Color.clear` 만 깔고 hit-test 안 잡힌다고 한탄할 때, OnboardingView 같은 곳에서 카드 가운데가 안 눌릴 때. Fix (body 참고) — `.contentShape(.rect(cornerRadius: N))` 명시 (+ near-invisible fill 안전망).
 ---
 
 # SwiftUI stroke-only shape — hit-test 가 stroke 픽셀에만

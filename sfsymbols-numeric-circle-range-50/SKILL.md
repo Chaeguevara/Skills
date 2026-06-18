@@ -1,6 +1,6 @@
 ---
 name: sfsymbols-numeric-circle-range-50
-description: SF Symbols 의 숫자 시리즈 (`N.circle.fill`, `N.circle`, `N.square.fill`, `N.square` 등) 는 N=0~50 까지만 존재. `100.circle.fill`, `51.square.fill` 같은 건 없어서 placeholder 로 fallback 되면서 console 에 "No symbol named 'X' found in system symbol set" + IconRendering framework 의 "precondition failure: unable to load binary archive for shader library" + "Connection invalidated" 노이즈 줄줄. 트리거 — achievement / milestone / counter UI 만들 때 `Image(systemName: "\(count).circle.fill")` 식으로 문자열 보간, 위 console 메시지 봤을 때, "100개 달성!" 같은 뱃지에 숫자 symbol 쓰려고 할 때. 한 줄 fix — 50 넘는 milestone 은 의미 기반 symbol (`trophy.fill`, `crown.fill`, `medal.fill`, `rosette`, `seal.fill`) 또는 SF Symbols 의 `number` / `number.square` (추상 숫자 표현). 동적 숫자가 정말 필요하면 ZStack 으로 circle + Text 직접 합성.
+description: SF Symbols 의 숫자 시리즈 (`N.circle.fill`, `N.circle`, `N.square.fill`, `N.square` 등) 는 N=0~50 까지만 존재. `100.circle.fill`, `51.square.fill` 같은 건 없어서 placeholder 로 fallback 되면서 console 에 "No symbol named 'X' found in system symbol set" + IconRendering framework 의 "precondition failure: unable to load binary archive for shader library" + "Connection invalidated" 노이즈 줄줄. 트리거 — achievement / milestone / counter UI 만들 때 `Image(systemName: "\(count).circle.fill")` 식으로 문자열 보간, 위 console 메시지 봤을 때, "100개 달성!" 같은 뱃지에 숫자 symbol 쓰려고 할 때. Fix (body 참고) — 50 넘는 건 의미 기반 symbol (`trophy.fill`, `number` 등) 또는 ZStack 으로 circle + Text 합성.
 ---
 
 # SF Symbols 숫자 시리즈 0~50 제한
