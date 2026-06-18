@@ -1,6 +1,6 @@
 ---
 name: xcstrings-python-batch-edit
-description: Xcode `.xcstrings` (Localizable.xcstrings 등) 파일에 entry 여러 개를 Python json 으로 batch 추가할 때 두 가지 함정. (1) Xcode 의 key:value separator 는 `" : "` (콜론 앞에 space) 인데 Python `json.dumps` 의 default 는 `": "` 라서 entry 한두 개 추가했는데 git diff 가 수천 줄 churn 으로 나옴. (2) `sorted()` 로 키 정렬 다시 매기면 Xcode 의 기본 sort order (apparently 단순 lexicographic 이 아닌 insertion-mix) 와 안 맞아서 전체 reorder 로 또 churn. 트리거 — iOS/macOS/watchOS/tvOS/visionOS 프로젝트에 신규 localized string 여러 개 한꺼번에 자동 등록, xcstrings 마이그레이션 스크립트, "한꺼번에 20개 KO 번역 추가해줘" 같은 작업. 한 줄 fix — `json.dumps(data, indent=2, ensure_ascii=False, separators=(',', ' : '))` 로 separator 명시 + 기존 키 순서는 *건드리지 말고* 새 entry 만 append. Xcode 가 다음 저장 때 자동 normalize.
+description: Xcode `.xcstrings` (Localizable.xcstrings 등) 에 entry 여러 개를 Python json 으로 batch 추가할 때 두 함정. (1) Xcode 의 key:value separator 는 `" : "` (콜론 앞 space) 인데 `json.dumps` default 는 `": "` 라 한두 개 추가에 git diff 수천 줄 churn. (2) `sorted()` 로 키 재정렬하면 Xcode 기본 sort order (단순 lexicographic 아님) 와 안 맞아 전체 reorder churn. 트리거 — iOS/macOS/watchOS/tvOS/visionOS 프로젝트에 신규 localized string 여러 개 자동 등록, xcstrings 마이그레이션 스크립트, "한꺼번에 20개 KO 번역 추가해줘". Fix — `json.dumps(data, indent=2, ensure_ascii=False, separators=(',', ' : '))` 로 separator 명시 + 기존 키 순서는 건드리지 말고 새 entry 만 append (Xcode 가 다음 저장 때 normalize).
 ---
 
 # xcstrings batch edit — formatting + ordering 함정
