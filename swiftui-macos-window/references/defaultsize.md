@@ -1,14 +1,11 @@
----
-name: swiftui-window-defaultsize
-description: SwiftUI `Window` / `WindowGroup` 의 메인 윈도우가 `.frame(idealWidth:idealHeight:)` 를 컨텐트 뷰에 걸어도 0×0 으로 열린다. `frame` 은 *컨텐트* 사이즈 힌트일 뿐, 윈도우 자체 사이즈는 scene-level `.defaultSize(width:height:)` 로 지정해야 한다. 트리거 — macOS SwiftUI 윈도우가 0×0 으로 열림, `CGWindowList` 에서 Cadence titled window 의 bounds 가 `(0, 0, 0, 0)`, `.frame(minWidth:idealWidth:minHeight:idealHeight:)` 로 사이즈 줬는데도 안 먹음, `MenuBarExtra` 같이 있을 때 더 잘 발생. 한 줄 fix — `WindowGroup { ContentView() }.defaultSize(width: 440, height: 640).windowResizability(.contentMinSize)`.
----
+# `.frame()` ≠ Scene `.defaultSize()` — 0×0 / 윈도우가 너무 작게 열림
 
-# `.frame()` ≠ Scene `.defaultSize()`
+SwiftUI `Window` / `WindowGroup` 의 메인 윈도우가 `.frame(idealWidth:idealHeight:)` 를 컨텐트 뷰에 걸어도 0×0 으로 열린다. `frame` 은 *컨텐트* 사이즈 힌트일 뿐, 윈도우 자체 사이즈는 scene-level `.defaultSize(width:height:)` 로 지정해야 한다.
 
 ## Trigger
 
 - macOS SwiftUI 윈도우가 0×0 으로 열림 (또는 매우 작게) — 사용자 입장에선 안 보임, 메뉴바 / Dock 에만 표시
-- `CGWindowList` 로 확인하면 bounds `{X: 0, Y: 0, Width: 0, Height: 0}`
+- `CGWindowList` 로 확인하면 bounds `{X: 0, Y: 0, Width: 0, Height: 0}` (먼저 `assets/window_doctor.sh` 로 실측 — SKILL.md §Diagnose)
 - `.frame(minWidth:idealWidth:minHeight:idealHeight:)` 로 사이즈 줬는데도 안 먹을 때:
   ```swift
   WindowGroup("Main", id: "main") {
@@ -17,6 +14,8 @@ description: SwiftUI `Window` / `WindowGroup` 의 메인 윈도우가 `.frame(id
   }
   ```
 - `MenuBarExtra` 같이 있을 때 빈도 증가
+
+이 케이스는 **CPU 정상** (idle 수준). 만약 0×0 + CPU 100% 면 다른 원인 — `references/menubarextra-timelineview.md` 를 본다.
 
 ## Steps
 
@@ -63,4 +62,4 @@ description: SwiftUI `Window` / `WindowGroup` 의 메인 윈도우가 `.frame(id
   - `.windowResizability(.contentSize)` — 컨텐트 ideal 에 따라 resize 자체 차단
   - `.windowStyle(.hiddenTitleBar)` — 타이틀바 숨김
   - `.windowToolbarStyle(.unified)` — 툴바 + 타이틀바 통합
-- 관련 skill: `[[swiftui-menubarextra-no-timelineview]]` — 비슷한 증상 (0×0) 이지만 원인이 다름 — CPU 폭주로 layout 자체가 끝나지 않는 경우. `[[swiftui-window-vs-windowgroup-menubarextra]]` — 윈도우가 아예 안 뜨는 케이스.
+- 관련 shard: `references/menubarextra-timelineview.md` — 비슷한 증상 (0×0) 이지만 원인이 다름 — CPU 폭주로 layout 자체가 끝나지 않는 경우. `references/window-vs-windowgroup.md` — 윈도우가 아예 안 뜨는 케이스.

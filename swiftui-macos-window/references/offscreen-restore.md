@@ -1,9 +1,6 @@
----
-name: swiftui-window-offscreen-restore-fix
-description: SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데, 외부 모니터에 떠 있던 frame 이 그 외부 모니터를 분리/꺼버린 뒤에도 복원돼서 윈도우가 화면 밖에 떠 있는 (= 사용자한테 안 보이는) 상태. 트리거 — "앱 실행은 되는데 화면이 안 떠", "윈도우가 어디 있는지 모르겠다", macOS 앱이 외부 모니터 있던 시기에 쓰던 위치 그대로 복원될 때, NSScreen.screens 에 외부 모니터가 잡혀있지만 사용자가 그쪽을 안 보고 있을 때. 한 줄 fix — `NSViewRepresentable` + `Timer.scheduledTimer` 폴링으로 NSWindow 잡고 `NSScreen.main.visibleFrame.intersects(window.frame)` 가 false 면 `setFrameOrigin` 으로 main screen 가운데로 재배치.
----
+# 외부 모니터에 갇혀 안 보이는 윈도우 — off-screen frame restore
 
-# 외부 모니터에 갇혀 안 보이는 윈도우
+SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데, 외부 모니터에 떠 있던 frame 이 그 외부 모니터를 분리/꺼버린 뒤에도 복원돼서 윈도우가 화면 밖에 떠 있는 (= 사용자한테 안 보이는) 상태. 윈도우는 *정상 크기로 열리지만* 화면 밖 / 분리된 외부 모니터 위에 있다.
 
 ## Trigger
 
@@ -17,17 +14,7 @@ description: SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데,
 
 ## Steps
 
-1. 윈도우 (예: Cadence) 가 어느 디스플레이에 있는지 확인:
-   ```bash
-   swift -e '
-   import CoreGraphics
-   import Foundation
-   let infos = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
-   for w in infos where (w["kCGWindowOwnerName"] as? String ?? "").contains("Cadence") {
-       print(w["kCGWindowName"] ?? "", w["kCGWindowBounds"] ?? "")
-   }
-   '
-   ```
+1. 윈도우가 어느 디스플레이에 있는지 + 저장된 `NSWindow Frame` 을 실측한다 — `assets/window_doctor.sh <AppName> <bundleId>` (SKILL.md §Diagnose). 스크립트가 on-screen bounds + persisted frame 둘 다 출력하고 off-screen / 음수 origin 을 flag 한다.
 2. 현재 NSScreen 목록 (사용자 환경) 확인:
    ```bash
    swift -e '
@@ -100,7 +87,7 @@ description: SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데,
        }
    }
    ```
-6. 빌드 + 실행 후 Step 1 재실행.
+6. 빌드 + 실행 후 Step 1 (`assets/window_doctor.sh`) 재실행.
 
 ## Expected result
 
@@ -114,8 +101,8 @@ description: SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데,
 |---|---|---|
 | 외부 모니터 켜져 있는데도 윈도우를 못 봄 | 케이블만 연결 + 모니터 꺼짐 OR 뒤돌아 있음 — `NSScreen.screens` 엔 잡혀 "기술적으로 화면 위", macOS 자동 reposition 미발동 | Step 4 코드 그대로 (`NSScreen.main` 기준 비교) |
 | fixer 가 윈도우를 못 잡음 | `makeNSView` 시점엔 view 가 NSWindow 에 미attach, `updateNSView` 호출 보장 없음 | Timer 0.05s 폴링 유지 (코드에 포함) |
-| 윈도우 자체 미출현 (off-screen 아님) | `Window` + `MenuBarExtra` restoration 이슈 | `[[swiftui-window-vs-windowgroup-menubarextra]]` 적용 |
-| 윈도우 0×0 + CPU 100% | MenuBarExtra label 의 TimelineView 폭주 | `[[swiftui-menubarextra-no-timelineview]]` 적용 |
+| 윈도우 자체 미출현 (off-screen 아님) | `Window` + `MenuBarExtra` restoration 이슈 | `references/window-vs-windowgroup.md` 적용 |
+| 윈도우 0×0 + CPU 100% | MenuBarExtra label 의 TimelineView 폭주 | `references/menubarextra-timelineview.md` 적용 |
 
 ## Don't
 
@@ -133,4 +120,5 @@ description: SwiftUI macOS 앱이 윈도우 frame 을 plist 에 저장하는데,
 - 문제 상황 두 종류:
   1. **외부 모니터 제거** — 외부에서 작업하다 분리하면 frame 은 음수 X 좌표 그대로 복원됨. `NSScreen.screens` 에 그 디스플레이가 없으니 윈도우가 진짜 화면 밖.
   2. **외부 모니터 켜져 있지만 안 보는 중** — `NSScreen.screens` 에는 잡혀서 macOS 자동 reposition 미발동. 사용자 입장에선 사라진 거.
-- 관련 skill: `[[swiftui-menubarextra-no-timelineview]]` (같이 발생하는 100% CPU 폭주), `[[swiftui-window-vs-windowgroup-menubarextra]]` (같이 발생하는 윈도우 자체 미출현)
+- 마지막 수단으로 persisted frame 을 직접 리셋하려면 (사용자 위치 설정도 날아감 — 권장 안 함): plist 의 `NSWindow Frame <sceneId>` 키를 지운다. `assets/window_doctor.sh` 가 그 키 경로를 출력한다.
+- 관련 shard: `references/menubarextra-timelineview.md` (같이 발생하는 100% CPU 폭주), `references/window-vs-windowgroup.md` (같이 발생하는 윈도우 자체 미출현)

@@ -1,9 +1,6 @@
----
-name: swiftui-window-vs-windowgroup-menubarextra
-description: SwiftUI `Window("...", id: "main")` scene 과 `MenuBarExtra` 를 같이 쓰면 state restoration 이 "윈도우 닫힘" 으로 복원돼서 재실행 시 메인 윈도우가 아예 안 뜬다. 트리거 — macOS 앱이 메뉴바 아이콘 + 메인 윈도우 둘 다 가질 때, 첫 실행엔 윈도우가 떴는데 빌드/재실행 후 윈도우가 안 뜰 때, "앱은 깔리는데 화면이 안 뜬다" 증상. 한 줄 fix — `Window(_, id:)` → `WindowGroup(_, id:)` 로 바꾸고 `CommandGroup(replacing: .newItem) {}` 로 File > New 차단. Cross-project — `MenuBarExtra` 포함 macOS SwiftUI 앱이면 어디서나.
----
+# Window + MenuBarExtra 조합은 window restoration 때문에 깨진다 — 재실행 시 윈도우 미출현
 
-# Window + MenuBarExtra 조합은 window restoration 때문에 깨진다
+SwiftUI `Window("...", id: "main")` scene 과 `MenuBarExtra` 를 같이 쓰면 state restoration 이 "윈도우 닫힘" 으로 복원돼서 재실행 시 메인 윈도우가 아예 안 뜬다. Dock 아이콘 재클릭도 무반응. Cross-project — `MenuBarExtra` 포함 macOS SwiftUI 앱이면 어디서나.
 
 ## Trigger
 
@@ -129,8 +126,8 @@ struct MyApp: App {
 | File > New 로 윈도우가 자꾸 늘어남 | `WindowGroup` 이 File > New 메뉴를 자동 생성 | `CommandGroup(replacing: .newItem) {}` (Step 1 에 포함) |
 | Dock 아이콘 클릭해도 닫힌 윈도우가 안 열림 | `WindowGroup` 은 런치 시에만 자동 open | Step 2~3 의 `applicationShouldHandleReopen` |
 | minimize 된 창이 "Open" 으로 안 올라옴 | `makeKeyAndOrderFront` 만으론 deminiaturize 안 됨 | `if window.isMiniaturized { window.deminiaturize(nil) }` (Step 4 에 포함) |
-| WindowGroup 으로 바꿨는데 윈도우가 0×0 으로 열림 | 별개의 defaultSize 이슈 | `[[swiftui-window-defaultsize]]` 적용 |
-| 윈도우는 뜨는데 화면 밖 (안 보임) | 외부 모니터 frame 복원 | `[[swiftui-window-offscreen-restore-fix]]` 적용 |
+| WindowGroup 으로 바꿨는데 윈도우가 0×0 으로 열림 | 별개의 defaultSize 이슈 | `references/defaultsize.md` 적용 |
+| 윈도우는 뜨는데 화면 밖 (안 보임) | 외부 모니터 frame 복원 | `references/offscreen-restore.md` 적용 |
 
 ## Don't
 
@@ -142,8 +139,8 @@ struct MyApp: App {
 ## Notes
 
 - 원인: `Window` scene 은 *단일 instance singleton*. macOS 의 NSWindow state restoration 이 "최근에 닫힌 상태" 를 복원한다. `MenuBarExtra` 가 있으면 시스템은 "이미 UI surface (메뉴바) 가 있다" 고 판단 → `Window` scene 의 자동 open 을 억제 → 윈도우 미출현.
-- state restoration 데이터 위치:
+- state restoration 데이터 위치 (`assets/window_doctor.sh` 가 경로 출력):
   - sandboxed: `~/Library/Containers/<bundleId>/Data/Library/Preferences/<bundleId>.plist`
   - non-sandboxed: `~/Library/Preferences/<bundleId>.plist`
   - 키: `NSWindow Frame <sceneId>` + `NSSplitView Subview Frames ...`
-- 관련 skill: `[[swiftui-menubarextra-no-timelineview]]` (같은 조합에서 발생하는 100% CPU 폭주), `[[swiftui-window-offscreen-restore-fix]]` (윈도우가 뜨긴 하는데 화면 밖에 있는 케이스), `[[swiftui-window-defaultsize]]` (`WindowGroup` 이 0×0 으로 열리는 케이스)
+- 관련 shard: `references/menubarextra-timelineview.md` (같은 조합에서 발생하는 100% CPU 폭주), `references/offscreen-restore.md` (윈도우가 뜨긴 하는데 화면 밖에 있는 케이스), `references/defaultsize.md` (`WindowGroup` 이 0×0 으로 열리는 케이스)

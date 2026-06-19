@@ -1,9 +1,6 @@
----
-name: swiftui-menubarextra-no-timelineview
-description: SwiftUI `MenuBarExtra` label 안에 `TimelineView(.periodic(...))` 를 쓰면 macOS 26 (Tahoe) 에서 `MenuBarExtraController.updateButton` 무한 invalidation 루프로 100% CPU 발열 + 메인 윈도우가 0×0 로 멈추는 부작용. 트리거 — macOS 앱에 `MenuBarExtra` 추가/수정 시, 메뉴바 라벨이 매초 카운트다운/시계 표시 필요할 때, 실행 후 활기 없이 100% CPU 가 잡힐 때, `sample <pid>` 로 `MenuBarExtraController.updateButton` 가 hot path 일 때, 윈도우가 안 뜨거나 0×0 으로 생성될 때. 한 줄 fix — `TimelineView` 빼고 `@Observable` 모델의 `tickDate` 프로퍼티를 라벨 body 안에서 *조건부로만* 읽기.
----
+# MenuBarExtra label 안에서 TimelineView 금지 — 0×0 + CPU 100%
 
-# MenuBarExtra label 안에서 TimelineView 금지
+SwiftUI `MenuBarExtra` label 안에 `TimelineView(.periodic(...))` 를 쓰면 macOS 26 (Tahoe) 에서 `MenuBarExtraController.updateButton` 무한 invalidation 루프로 100% CPU 발열 + 메인 윈도우가 0×0 로 멈추는 부작용. **0×0 인데 CPU 도 100%** 면 (defaultsize 케이스와 달리) 이 케이스다. 한 줄 fix — `TimelineView` 빼고 `@Observable` 모델의 `tickDate` 프로퍼티를 라벨 body 안에서 *조건부로만* 읽기.
 
 ## Trigger
 
@@ -51,17 +48,7 @@ struct MenuBarLabel: View {
       → NSStatusBarButton setImage:
        → CUI symbol lookup (반복)
    ```
-3. 윈도우가 0×0 인지 확인 (Swift 1-liner):
-   ```bash
-   swift -e '
-   import CoreGraphics
-   import Foundation
-   let infos = CGWindowListCopyWindowInfo([.optionAll, .excludeDesktopElements], kCGNullWindowID) as! [[String: Any]]
-   for w in infos where (w["kCGWindowOwnerName"] as? String ?? "").contains("MyApp") {
-       print(w["kCGWindowBounds"] as Any)
-   }
-   '
-   ```
+3. 윈도우가 0×0 인지 확인 — `assets/window_doctor.sh <AppName>` (SKILL.md §Diagnose). 스크립트가 on-screen window bounds 를 출력하고 0×0 을 flag 한다.
 4. `MenuBarExtra` 라벨 view 에서 `TimelineView(.periodic(...))` 를 삭제.
 5. `@Observable` 모델에 자체 ticker (1Hz~2Hz) 를 두고, 라벨 body 는 그 `tickDate` 를 *조건부로만* 읽도록 교체:
    ```swift
@@ -107,8 +94,8 @@ struct MenuBarLabel: View {
 |---|---|---|
 | fix 후에도 idle 상태에서 500ms 마다 재렌더 | 라벨 body 가 `tickDate` 를 무조건 읽음 | `if model.engine.state != .idle` 안에서만 읽기 — idle 일 땐 dependency 로 안 잡힘 |
 | 빈도 줄였는데 (`by: 60`) 여전히 폭주 | 폭주 원인은 빈도가 아니라 TimelineView × MenuBarExtra 라벨 조합 자체 | `TimelineView` 완전 제거 (Step 4~5) |
-| 무한 루프 풀린 뒤에도 윈도우 미출현 | 별개의 window restoration 이슈 | `[[swiftui-window-vs-windowgroup-menubarextra]]` 적용 |
-| 무한 루프 풀린 뒤 윈도우가 화면 밖 | 외부 모니터 frame 복원 | `[[swiftui-window-offscreen-restore-fix]]` 적용 |
+| 무한 루프 풀린 뒤에도 윈도우 미출현 | 별개의 window restoration 이슈 | `references/window-vs-windowgroup.md` 적용 |
+| 무한 루프 풀린 뒤 윈도우가 화면 밖 | 외부 모니터 frame 복원 | `references/offscreen-restore.md` 적용 |
 
 ## Don't
 
@@ -122,4 +109,4 @@ struct MenuBarLabel: View {
 - 원인: `TimelineView(.periodic(by: 1))` 은 자체적으로 매초 body 를 재평가한다. `MenuBarExtra` 의 라벨 binding 은 *모든 body 재평가마다* `NSStatusBarButton.setImage:` 를 호출. macOS 26 의 `MenuBarExtraController` 가 setImage 가 끝나기 전에 또 invalidation 을 쌓아 무한 루프가 만들어진다 (SwiftUI 런타임 회귀로 보임).
 - 추가 부작용: 무한 invalidation 으로 main runloop 점유 → SwiftUI 의 윈도우 layout 단계가 끝나지 않음 → `Window` / `WindowGroup` 의 메인 윈도우가 0×0 으로 stuck.
 - fix 원리: SwiftUI Observation 시스템이 라벨 body 가 실제로 읽은 프로퍼티만 dependency 로 추적 → 조건부 읽기로 정확한 빈도의 invalidation 만 발생.
-- 관련 skill: `[[swiftui-window-vs-windowgroup-menubarextra]]` (같은 조합의 윈도우 미출현), `[[swiftui-window-offscreen-restore-fix]]` (무한 루프 풀린 뒤 발견되는 off-screen 이슈)
+- 관련 shard: `references/window-vs-windowgroup.md` (같은 조합의 윈도우 미출현), `references/offscreen-restore.md` (무한 루프 풀린 뒤 발견되는 off-screen 이슈)
