@@ -132,7 +132,7 @@ Button { visionEditorPresented = true } label: {
 
 - ❌ 한 줄짜리에 `presentationDetents([.medium, .large])` — 과한 chrome.
 - ❌ Done/Save 버튼 추가 — 매 키스트로크 저장이라 이미 저장됨.
-- ❌ 사용자가 "그 위에 쓰면 된다" 라고 했는데 sheet 그대로 두기 — 그 말이 나온 순간이 깨달음 (`[[design-feedback-checkpoint]]`).
+- ❌ 사용자가 "그 위에 쓰면 된다" 라고 했는데 sheet 그대로 두기 — 그 말이 나온 순간이 깨달음 (`design-feedback-checkpoint` 스킬).
 
 ## Notes
 
@@ -144,4 +144,4 @@ Button { visionEditorPresented = true } label: {
   - 판단 기준: "값 하나 적고 끝나나?" Yes → inline. No → sheet.
 - 관련 스킬:
   - `references/texteditor-vs-textfield.md` — macOS 에서 TextField axis:.vertical 함정 (Return 이 줄바꿈 안 됨)
-  - `[[design-feedback-checkpoint]]` — UI 변경 제안 + 사용자 의견 요청 페어 — "사용자가 '그 위에 쓰면 된다' 라고 했을 때 sheet 그대로 두지 말기"
+  - `design-feedback-checkpoint` 스킬 — UI 변경 제안 + 사용자 의견 요청 페어 — "사용자가 '그 위에 쓰면 된다' 라고 했을 때 sheet 그대로 두지 말기"

@@ -117,7 +117,7 @@ ShareLink(
 ) { Label("Export", systemImage: "square.and.arrow.up") }
 ```
 
-단 — **macOS 에선 ShareLink 가 native Save 다이얼로그 안 띄움**. `#if os(macOS)` 에선 NSSavePanel 로 split. → `[[swiftui-fileexporter-native-save]]` 참고.
+단 — **macOS 에선 ShareLink 가 native Save 다이얼로그 안 띄움**. `#if os(macOS)` 에선 NSSavePanel 로 split. → `references/fileexporter-native-save.md` 참고.
 
 ## Expected result
 
@@ -133,7 +133,7 @@ ShareLink(
 | force-unwrap 으로 일시적으로 풀린 듯 보이다 재발 | IDE 가 Optional 처리 피하려 force-unwrap 제안 — 같은 timeout 재발 | step 2 의 `@State Bool` + sentinel 패턴 |
 | `xcodegen generate` 해도 그대로 | pbxproj file membership 문제가 아니라 *Swift type-checker* 의 timeout 문제 | step 2 / step 4 |
 | step 2 후에도 chain 길어지자 재발 | expression complexity 가 다시 budget 초과 | step 4 `@ViewBuilder` section 분리, 또는 step 5 ShareLink |
-| macOS 에서 ShareLink 가 Save 다이얼로그 안 띄움 | macOS ShareLink 한계 | `#if os(macOS)` NSSavePanel split → `[[swiftui-fileexporter-native-save]]` |
+| macOS 에서 ShareLink 가 Save 다이얼로그 안 띄움 | macOS ShareLink 한계 | `#if os(macOS)` NSSavePanel split → `references/fileexporter-native-save.md` |
 
 ## Don't
 
@@ -146,5 +146,5 @@ ShareLink(
 - **진짜 원인**: SourceKit / Swift type-checker 가 *expression 단위* 로 타입 추론을 굴리는데, generic-heavy SwiftUI modifier chain 안에 `Binding(get: {...}, set: {...})` closure 를 쓰면 closure 의 type 추론이 generic 환경에 묶여서 폭발적으로 가지가 늘어남. closure 가 type-checker 한테 "이 Bool 의 generic context" 풀이를 시키고, `document: historyExportDoc` 의 `Optional<MyDoc>` generic 까지 같이 묶임. 한 개만 있으면 OK — **두 개 stack** (history + Crazy export 처럼) 되면 expression 복잡도가 budget 초과.
 - **Cross-project**: SwiftUI 의 어느 프로젝트든 — `Form` 만 아니라 `VStack` / `NavigationStack` body 안에서도 modifier chain 충분히 무거우면 발생. `Binding(get:set:)` closure 는 *항상* 의심.
 - 관련 skill:
-  - `[[swiftui-fileexporter-native-save]]` — Transferable / FileDocument 패턴 선택
-  - `[[macos-sandbox-savepanel-entitlement]]` — NSSavePanel 띄울 때 빠뜨리기 쉬운 sandbox 권한
+  - `references/fileexporter-native-save.md` — Transferable / FileDocument 패턴 선택
+  - `../macos-native/references/sandbox-savepanel-entitlement.md` — NSSavePanel 띄울 때 빠뜨리기 쉬운 sandbox 권한
