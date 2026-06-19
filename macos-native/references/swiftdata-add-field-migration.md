@@ -1,8 +1,3 @@
----
-name: swiftdata-add-field-migration
-description: SwiftData `@Model` 클래스에 새 프로퍼티를 추가할 때 lightweight migration 이 조용히 실패하는 함정. 기존 store 를 가진 사용자한테서 앱이 빈 상태로 열리거나, ModelContainer 가 fresh in-memory store 로 fallback 하거나, 최악엔 crash. 트리거 — 출시된 SwiftData 앱에 새 필드 (`var categoryRaw: String`, `var note: String`, `var lastSeenAt: Date` 등) 를 추가할 때, 시뮬레이터 reset 후엔 잘 되는데 OTA 업데이트 받은 실기기에서 데이터가 비거나 앱이 안 뜰 때, "ModelContainer fallback to in-memory" 로그가 보일 때, 사용자가 "업데이트하고 나니까 기록이 다 사라졌다" 컴플레인 할 때. 핵심 패턴 — 새 프로퍼티는 **Optional 로 선언**, `asValue` 변환 시 `?? .default` 폴백, Codable `init(from:)` 에서 `decodeIfPresent`. 세 곳 다 챙겨야 함.
----
-
 # SwiftData 에 새 필드 추가 — 3-layer 폴백 패턴
 
 ## Trigger
@@ -119,4 +114,4 @@ description: SwiftData `@Model` 클래스에 새 프로퍼티를 추가할 때 l
   }
   ```
 - Cross-project: SwiftData 쓰는 어느 앱이든 적용. 특히 출시 후 데이터 형태가 진화하는 앱 (timer, journal, habit tracker, notes, 가계부 등) 에서 매번 부딪힘. Core Data 의 lightweight migration 도 비슷한 함정 — Optional 신규 필드 + default value 패턴은 동일.
-- 관련 skill: `[[swiftui-version-counter-store-bridge]]` — store mutation 후 UI refresh 안 되는 별개 함정 (SwiftData wrapper store 일 때 빈번).
+- 관련 skill: `../../swiftui/references/version-counter-bridge.md` — store mutation 후 UI refresh 안 되는 별개 함정 (SwiftData wrapper store 일 때 빈번).
