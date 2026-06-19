@@ -1,8 +1,3 @@
----
-name: live-activity-update-budget-debounce
-description: iOS Live Activity (ActivityKit) 의 `Activity.update(_:)` 는 시스템 throttling 대상 — 매 SwiftUI tick / 매 키 입력마다 호출하면 iOS 가 조용히 drop 하거나 widget extension 가 죽는다. 트리거 — Lock Screen / Dynamic Island Activity 가 자주 변하는 값(노트 / counter / progress) 을 표시하고 ContentState 를 빠르게 push 하려는 코드, "live activity 가 멈춘다" / "lock screen 이 stale" 보고, 매 0.5s ticker 안에서 `await activity.update(...)` 패턴이 보일 때. 한 줄 fix — manager 안에 `lastPushAt: Date` + ~5초 debounce, deferred Task 로 catch-up push, 그리고 widget 표시는 가능하면 `Text(timerInterval:countsDown:)` 처럼 *self-ticking* SwiftUI 위젯에 위임해서 push 자체를 안 함.
----
-
 # Apple Live Activity update budget — debounce 패턴
 
 ## Trigger
@@ -123,4 +118,4 @@ description: iOS Live Activity (ActivityKit) 의 `Activity.update(_:)` 는 시�
 ## Notes
 
 - Trade-off: 최대 5초 stale — lock 직후 마지막 입력이 5초간 안 보일 수 있음. 보통 OK. "정확히 0.5s 마다" UI 가 변해야 한다면 self-ticking 위젯 가능한지 먼저 확인 — 거의 항상 가능.
-- 관련: `swiftui-text-timerinterval-pitfalls` — self-ticking 위젯 사용법. Apple WWDC 2023 "Bring widgets to life" — Live Activity 모범 사례.
+- 관련: `references/text-timerinterval.md` — self-ticking 위젯 사용법. Apple WWDC 2023 "Bring widgets to life" — Live Activity 모범 사례.

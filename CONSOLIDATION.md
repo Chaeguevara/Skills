@@ -51,8 +51,11 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
   Script: `build_doctor.sh` (xcode/sdks/stale subcommands). 5→1, cross-topic wiki-links repointed. ✅
 - [x] **INT-5 `swift6-concurrency`** ← swift6-appintent-static-let, swift6-sending-non-sendable-apple-types.
   Script: `swift6_doctor.sh` (intents/sending subcommands). 2→1, inline build (git mv), wiki-links repointed. ✅
-- [ ] **INT-6 `apple-widgets`** ← live-activity-update-budget-debounce, swiftui-text-timerinterval-pitfalls,
-  sfsymbols-numeric-circle-range-50 (+ consider swiftdata-add-field-migration, xcstrings-python-batch-edit, swiftui-version-counter-store-bridge).
+- [x] **INT-6 `apple-widgets`** ← live-activity-update-budget-debounce, swiftui-text-timerinterval-pitfalls,
+  sfsymbols-numeric-circle-range-50, swiftui-version-counter-store-bridge.
+  Script: `widget_lint.sh` (4 pitfalls). 4→1. ✅ — swiftdata-add-field-migration (persistence) + xcstrings-python-batch-edit (i18n) NOT here → see INT-16/17 below.
+- [ ] **INT-16 `swiftdata`** ← swiftdata-add-field-migration (standalone for now; merge if a 2nd SwiftData skill appears). LOW priority — may stay standalone.
+- [ ] **INT-17 `apple-localization`** ← xcstrings-python-batch-edit (standalone for now; merge if a 2nd i18n skill appears). LOW priority — may stay standalone.
 - [ ] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility, swiftui-fileexporter-native-save (208L, has its own depth — may stay standalone).
 - [ ] **INT-8 `nextjs-performance`** ← web-perf(hub), nextjs-browserslist-turbopack, nextjs-preconnect-strategy, nextjs-cls-korean-fonts. Script: Lighthouse-flag→fix mapper.
 - [ ] **INT-9 `nextjs-bundle`** ← nextjs-conditional-feature-bundling, nextjs-static-route-bundle, rsc-client-prop-shape, nextjs-search-params-ssg, feature-flag-removal, ssg-determinism.
@@ -68,10 +71,13 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 5 (INT-1..5). **Skill count:** 69 → 54 (20 skills → 5 topics).
-- **Next:** INT-6 `apple-widgets` (live-activity, text-timerinterval, sfsymbols; consider swiftdata/xcstrings/version-counter).
+- **Topics integrated:** 6 (INT-1..6). **Skill count:** 69 → 51 (24 skills → 6 topics).
+- **Next:** INT-7 `swiftui-rendering` (stroke-hittest, tinted-chip; fileexporter may stay standalone — 208L, deep).
 
 ## Log (newest first)
+- **Iter 7 (2026-06-19, dynamic tick):** INT-6 `apple-widgets` — 4 widget/LiveActivity skills
+  (live-activity-debounce, text-timerinterval, sfsymbols-numeric, version-counter-bridge) → 1 topic +
+  4 shards + `widget_lint.sh`. swiftdata + xcstrings left standalone (own topics, queued INT-16/17).
 - **Iter 6 (2026-06-19, dynamic tick):** INT-5 `swift6-concurrency` — 2 skills (appintent-static-let,
   sending-non-sendable) → 1 topic + 2 shards + `swift6_doctor.sh`. Built inline (git mv), frontmatter
   stripped from shards, wiki-links repointed to apple-build / macos-native shards.
