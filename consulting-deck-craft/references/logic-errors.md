@@ -86,5 +86,17 @@ S2 · MAJOR · noun-consistency · label says "Two cost drivers" but lists 2 dri
 DECK · titles-only read: FAIL (S4 reads as a noun) · governing thought: MISSING (no answer-first summary slide)
 ```
 
+### Non-sequitur — worked example
+
+The title claims more than its exhibit shows. Slide title "Cutting price 10% will grow profit" over
+a chart showing only that *volume* rose after a past promo.
+
+```
+S5 · BLOCKER · non-sequitur · title asserts PROFIT; exhibit shows VOLUME only — the margin effect is unproven · either weaken the title to what the data carries ("a 10% cut lifted volume 18% in the Q2 pilot") OR add the margin bridge from volume to profit
+```
+
+A non-sequitur has exactly two fixes: **weaken the claim** to what the evidence supports, or **add
+the missing link**. More of the *same* evidence never fixes it — that's the tell.
+
 If python-pptx is unavailable, run these tests against the Markdown outline from
 `assets/review_deck.py` (slide #, title, body, notes) — the logic checks need only the text.

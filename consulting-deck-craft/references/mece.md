@@ -60,4 +60,16 @@ Before shipping a grouped list, ask:
 
 If a group survives 1–5 it's MECE *and* it's an **inductive** group — items of one kind summed by a single "so-what" (vs deductive premise→conclusion; see references/minto-pyramid.md). Buckets you can't sum into one statement aren't really one group.
 
+## Good vs bad — one cut
+
+**Bad** (non-MECE) — three "customer" buckets on mixed axes:
+`online customers · mobile customers · young customers`
+A young person on a phone fits all three → not ME; an offline older buyer fits none → not CE.
+
+**Good** (MECE) — re-cut on a *single* axis (channel), exhaustive:
+`in-store · web · app` — every purchase happens in exactly one. If you then need age, add it as a
+*second level*, never a second item in the same list.
+
+Rule: **name the axis out loud before you list.** If you can't name one axis, it's a grab-bag, not a cut.
+
 Run every grouped list through the full MECE check in the REVIEW audit — it's the horizontal-logic failure most decks ship with (see references/logic-errors.md).

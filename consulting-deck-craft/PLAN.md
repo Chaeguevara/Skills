@@ -6,12 +6,12 @@
 
 ## State (update every iteration)
 
-- **Iteration:** 2 (DONE) → 3 (next)
-- **Phase:** executable — both CLIs written + roundtrip-tested → next: fidelity/viability hardening (iter 3)
-- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards, **assets/review_deck.py + assets/build_deck.py (tested)**.
-- **What's next:** iteration 3 — build a synthetic template, run Mode B end-to-end, gate-1 diff (output theme vs template), gate-2 self-audit Mode A on the output, add good/bad MECE+non-sequitur examples to logic-errors.md & mece.md.
-- **Blocking/unknowns:** no real sample template on disk → using python-pptx default template for tests; python-pptx installs cleanly in a venv (1.0.2).
-- **ReAct last score:** iter 1 self-audit Fidelity 5 / Viability 5 / Persuasion 4. iter 2 = tooling (mechanical): roundtrip test passed (build→review titles match), degradation verified. All cross-refs now resolve incl. the 2 assets.
+- **Iteration:** 3 (DONE) → 4 (next)
+- **Phase:** gates 1+2 validated end-to-end on real .pptx → next: persuasion (gate 3) + 논술 depth (iter 4)
+- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards, 2 tested CLIs. Gate-1/2 proven on a built deck.
+- **What's next:** iteration 4 — story-noonsul.md 2 more worked 서론·본론·결론 storylines, react-loop.md "story scorecard" (gate 3), [[wiki-link]] cross-link sweep + trim shards to 2–5KB.
+- **Blocking/unknowns:** no real sample template on disk → custom-theme synthetic via zip edit works for fidelity tests; python-pptx 1.0.2 in venv.
+- **ReAct last score:** iter 1 self-audit 5/5/4. iter 3 END-TO-END: **Gate 1 (fidelity) PASS** (template==output fingerprint, custom font carried), **Gate 2 (viability) PASS** (audit caught all planted flaws). Gate 3 (persuasion) is iter 4's focus.
 
 ## Backlog (ordered; check off as done)
 
@@ -33,10 +33,10 @@
 - [x] python-pptx install + degradation path documented (pptx-tooling.md §Scripts updated to present tense)
 - [x] Dry-run in temp venv (python-pptx 1.0.2): fingerprint ✓, build 3 slides ✓ (fallback warn fired), review roundtrip read titles back ✓, degradation via system python ✓. SKILL.md caveats dropped.
 
-### Iteration 3 — fidelity + viability hardening
-- [ ] Build a synthetic template, run Mode B, diff output theme vs template (gate 1: fidelity)
-- [ ] Logic-audit the synthetic output with Mode A (gate 2: viability — catch our own contradictions)
-- [ ] Add MECE/non-sequitur worked examples (good vs bad) to logic-errors.md & mece.md
+### Iteration 3 — fidelity + viability hardening ✅ DONE
+- [x] Synthetic custom-theme template (Verdana injected via zip edit) → Mode B build → fingerprint diff: fonts/colors/layouts template==output, custom font carried. **Gate 1 PASS.**
+- [x] Mode A audit on a deliberately-flawed deck (label titles, hedge, non-MECE) via review_deck.py + checklist: all planted flaws caught, no false-clean. **Gate 2 PASS.**
+- [x] Added good-vs-bad MECE cut (single-axis re-cut) to mece.md + non-sequitur worked example (weaken-claim-or-add-bridge) to logic-errors.md
 
 ### Iteration 4 — persuasion + 논술
 - [ ] story-noonsul.md: 2 worked storylines (서론·본론·결론) with the "go with this person" close
@@ -50,6 +50,13 @@
 
 ## Log (newest first)
 
+- **Iter 3 done (2026-06-19):** end-to-end gate validation on a real built .pptx. Injected a non-default
+  theme (Verdana) into a template via zip edit; Mode B `build` → `fingerprint` of template vs output:
+  fonts/colors/layouts all equal + custom font carried ⇒ **Gate 1 fidelity PASS**. Ran Mode A
+  (`review_deck.py` + the logic-errors checklist) on a deliberately-flawed deck (label titles
+  "Growth"/"Revenue", hedge title, non-MECE customer buckets): every planted flaw flagged, no
+  false-clean ⇒ **Gate 2 viability PASS**. Added a good-vs-bad single-axis MECE cut to mece.md and a
+  non-sequitur worked example (weaken-claim-or-add-bridge) to logic-errors.md. Committed.
 - **Iter 2 done (2026-06-19):** wrote both CLIs. `review_deck.py` (outline + titles-only read,
   argparse, install-guard on missing python-pptx). `build_deck.py` (`fingerprint` reads
   layouts/major-minor-fonts/clrScheme-colors/placeholder-geometry; `build` fills real placeholders
