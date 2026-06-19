@@ -56,10 +56,9 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
   Script: `widget_lint.sh` (4 pitfalls). 4→1. ✅ — swiftdata + xcstrings left standalone (INT-16/17, queue bottom).
 - [x] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility.
   Script: `swiftui_view_lint.sh` (hit-test + tint-contrast). 2→1, inline (git mv). ✅ — fileexporter-native-save deferred → INT-18 (fold into macos-native, save-panel sibling).
-- [x] **INT-8 `nextjs-performance`** ← web-perf(hub), nextjs-browserslist-turbopack, nextjs-preconnect-strategy, nextjs-cls-korean-fonts.
-  4→1 + 5 shards (cls reference.md → cls-korean-fonts-detail.md). Kept both scripts (check-polyfills.sh, check-fonts.sh); Route table = the Lighthouse-flag→fix mapper. ✅
-- [ ] **INT-9 `nextjs-bundle`** ← nextjs-conditional-feature-bundling, nextjs-static-route-bundle, rsc-client-prop-shape, nextjs-search-params-ssg, feature-flag-removal, ssg-determinism.
-- [ ] **INT-10 `nextjs-adsense-seo`** ← nextjs-adsense-script, adsense-content-approval-strategy, nextjs-og-image-metadata.
+- ~~INT-8 `nextjs-performance`~~ — **DELETED** (user dropped all nextjs+cloudflare skills, 2026-06-19). web-perf went with it (per user).
+- ~~INT-9 `nextjs-bundle`~~ — nextjs members deleted. Survivors `feature-flag-removal` + `ssg-determinism` are general (not nextjs) → standalone for now.
+- ~~INT-10 `nextjs-adsense-seo`~~ — nextjs members deleted. Survivor `adsense-content-approval-strategy` (cross-project content strategy) → standalone.
 - [ ] **INT-11 `web-maps`** ← leaflet-marker-hitbox, kakao-map-client-nav-relayout.
 - [ ] **INT-12 `data-ingestion`** ← data-go-kr-api-quirks, bulk-data-via-script-not-tokens, external-content-citation-policy.
 - [ ] **INT-13 `obsidian-vault`** ← obsidian-knowledge, obsidian-daily, mit-ocw-vault.
@@ -69,15 +68,19 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [ ] **INT-16 `swiftdata`** ← swiftdata-add-field-migration. LOW — may stay standalone until a 2nd SwiftData skill appears.
 - [ ] **INT-17 `apple-localization`** ← xcstrings-python-batch-edit. LOW — may stay standalone until a 2nd i18n skill appears.
 
-KEEP STANDALONE (already a topic / too big to be an orphan): cloudflare-family (cloudflare router + wrangler +
-workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare-email-service),
-consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
+KEEP STANDALONE (already a topic / too big to be an orphan): consulting-deck-craft, tier-grading-system,
+geometric-folding(+fabrication). [cloudflare-family + turnstile-spin DELETED 2026-06-19 per user.]
 
 ## State
-- **Topics integrated:** 8 (INT-1..8). **Skill count:** 69 → 47 (30 skills → 8 topics).
-- **Next:** INT-9 `nextjs-bundle` (conditional-feature, static-route, rsc-client-prop, search-params-ssg, feature-flag-removal, ssg-determinism).
+- **Topics integrated:** 8 (INT-1..7 + INT-8 since deleted). **Skill count:** 69 → 47 (INT-1..8) → **32** (user deleted 15 nextjs+cloudflare skills, incl. the INT-8 topic).
+- **Deleted (2026-06-19, user):** 7 nextjs (adsense-script, conditional-feature-bundling, og-image-metadata, performance, search-params-ssg, static-route-bundle, rsc-client-prop-shape) + 7 cloudflare (cloudflare, wrangler, workers-best-practices, durable-objects, agents-sdk, sandbox-sdk, cloudflare-email-service) + turnstile-spin.
+- **Next:** INT-11 `web-maps` (leaflet + kakao-map). Remaining queue: INT-11..15 + LOW INT-16/17/18. nextjs/cloudflare entries (INT-8/9/10) are retired.
 
 ## Log (newest first)
+- **Deletion (2026-06-19, user):** "don't need nextjs and cloudflare skills anymore" → git rm'd 15 skills
+  (7 nextjs + 7 cloudflare + turnstile-spin; web-perf deleted with nextjs-performance, both confirmed).
+  47 → 32 skills. Queue INT-8/9/10 retired; survivors feature-flag-removal, ssg-determinism,
+  adsense-content-approval-strategy stay standalone. No dangling cross-links into deleted skills.
 - **Iter 9 (2026-06-19, 2hr cron):** INT-8 `nextjs-performance` — web-perf hub + 3 nextjs perf orphans
   → 1 topic + 5 shards (folded cls reference.md) + 2 kept scripts (check-polyfills, check-fonts). Route
   table keyed by exact Lighthouse wording = the flag→fix mapper.
