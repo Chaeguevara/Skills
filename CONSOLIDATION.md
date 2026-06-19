@@ -63,20 +63,25 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [ ] **INT-12 `data-ingestion`** ← data-go-kr-api-quirks, bulk-data-via-script-not-tokens, external-content-citation-policy.
 - [ ] **INT-13 `obsidian-vault`** ← obsidian-knowledge, obsidian-daily, mit-ocw-vault.
 - [ ] **INT-14 `authoring`** ← writing-tone-personal, docs-toc-shards-style, git-commit-message-quality.
-- [ ] **INT-15 `frontend-ui`** ← tailwind-v4-theme-bridge, mobile-header-info-architecture, click-anchor-similarity, design-feedback-checkpoint.
-- [ ] **INT-18 fold `swiftui-fileexporter-native-save` → macos-native** (save-panel sibling of sandbox-savepanel-entitlement; add as a 6th shard, repoint cross-links). LOW priority.
-- [ ] **INT-16 `swiftdata`** ← swiftdata-add-field-migration. LOW — may stay standalone until a 2nd SwiftData skill appears.
-- [ ] **INT-17 `apple-localization`** ← xcstrings-python-batch-edit. LOW — may stay standalone until a 2nd i18n skill appears.
+- [x] **INT-15 → `design-policy`** ← tailwind-v4-theme-bridge, mobile-header-info-architecture, click-anchor-similarity, design-feedback-checkpoint. 4→1 (renamed frontend-ui → design-policy per user). ✅
+- [x] **INT-18 fileexporter** → folded into **swiftui** (not macos-native — it's a SwiftUI `.fileExporter` concern). ✅
+- [x] **INT-16 swiftdata** → folded into **macos-native** (runtime/data). ✅
+- [x] **INT-17 xcstrings** → folded into **macos-native** (not a separate apple-localization). ✅
+- Swift mid-level topics (INT-1..7) further merged into 3: swiftui / apple-build / macos-native. ✅
 
 KEEP STANDALONE (already a topic / too big to be an orphan): consulting-deck-craft, tier-grading-system,
 geometric-folding(+fabrication). [cloudflare-family + turnstile-spin DELETED 2026-06-19 per user.]
 
 ## State
-- **Topics integrated:** 8 (INT-1..7 + INT-8 since deleted). **Skill count:** 69 → 47 (INT-1..8) → **32** (user deleted 15 nextjs+cloudflare skills, incl. the INT-8 topic).
-- **Deleted (2026-06-19, user):** 7 nextjs (adsense-script, conditional-feature-bundling, og-image-metadata, performance, search-params-ssg, static-route-bundle, rsc-client-prop-shape) + 7 cloudflare (cloudflare, wrangler, workers-best-practices, durable-objects, agents-sdk, sandbox-sdk, cloudflare-email-service) + turnstile-spin.
-- **Next:** INT-11 `web-maps` (leaflet + kakao-map). Remaining queue: INT-11..15 + LOW INT-16/17/18. nextjs/cloudflare entries (INT-8/9/10) are retired.
+- **Skill count: 22.** 69 → 47 (INT-1..8) → 32 (deleted 15 nextjs+cloudflare) → **22** (Swift 7→3 + design-policy).
+- **Swift consolidation (2026-06-19, user "integrate swift things" → 3 topics):** `swiftui` (window+text+rendering+widgets+fileexporter, 15 shards) · `apple-build` (+swift6, 7 shards) · `macos-native` (+swiftdata+xcstrings, 7 shards). Plus `design-policy` ← tailwind + click-anchor + mobile-header + design-feedback (was INT-15).
+- **Next:** INT-11 `web-maps` (leaflet + kakao-map). Remaining: INT-11, INT-12 data-ingestion, INT-13 obsidian-vault, INT-14 authoring.
 
 ## Log (newest first)
+- **Swift+design consolidation (2026-06-19, user):** "integrate swift things" → 3-topic merge (4 parallel
+  agents, filesystem-only, atomic commits): swiftui (4 topics + fileexporter → 15 shards + 4 scripts),
+  apple-build (+swift6 → 7 shards), macos-native (+swiftdata+xcstrings → 7 shards). Plus design-policy
+  (tailwind+click-anchor+mobile-header+design-feedback → 4 shards). 32 → 22 skills. All routers YAML-valid.
 - **Deletion (2026-06-19, user):** "don't need nextjs and cloudflare skills anymore" → git rm'd 15 skills
   (7 nextjs + 7 cloudflare + turnstile-spin; web-perf deleted with nextjs-performance, both confirmed).
   47 → 32 skills. Queue INT-8/9/10 retired; survivors feature-flag-removal, ssg-determinism,
