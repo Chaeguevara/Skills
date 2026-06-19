@@ -6,12 +6,12 @@
 
 ## State (update every iteration)
 
-- **Iteration:** 1 (DONE) → 2 (next)
-- **Phase:** content draft complete + self-audit fixed → next: make it executable (python scripts)
-- **What exists:** SPEC.md, PLAN.md, SKILL.md router, all 8 references/ shards. assets/ still empty.
-- **What's next:** iteration 2 — `assets/review_deck.py` + `assets/build_deck.py`, then dry-run.
-- **Blocking/unknowns:** no sample template on disk → Mode B template-agnostic; python-pptx not installed (degradation path documented).
-- **ReAct last score:** Fidelity 5 / Viability 5 / Persuasion 4 (self-audit, iter 1). 4 MINOR findings all fixed; 0 BLOCKER/MAJOR. All cross-refs resolve except the 2 iter-2 assets (expected).
+- **Iteration:** 2 (DONE) → 3 (next)
+- **Phase:** executable — both CLIs written + roundtrip-tested → next: fidelity/viability hardening (iter 3)
+- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards, **assets/review_deck.py + assets/build_deck.py (tested)**.
+- **What's next:** iteration 3 — build a synthetic template, run Mode B end-to-end, gate-1 diff (output theme vs template), gate-2 self-audit Mode A on the output, add good/bad MECE+non-sequitur examples to logic-errors.md & mece.md.
+- **Blocking/unknowns:** no real sample template on disk → using python-pptx default template for tests; python-pptx installs cleanly in a venv (1.0.2).
+- **ReAct last score:** iter 1 self-audit Fidelity 5 / Viability 5 / Persuasion 4. iter 2 = tooling (mechanical): roundtrip test passed (build→review titles match), degradation verified. All cross-refs now resolve incl. the 2 assets.
 
 ## Backlog (ordered; check off as done)
 
@@ -27,11 +27,11 @@
 - [x] `SKILL.md` router (3 modes, trigger, deterministic steps, cite shards)
 - [x] self-audit gate (5/5/4) + 4 MINOR fixes applied
 
-### Iteration 2 — make it executable
-- [ ] `assets/review_deck.py` — extract outline (slide #, layout, title, body text, notes) from a .pptx → JSON/MD
-- [ ] `assets/build_deck.py` — extract template theme (fonts, colors, layouts, placeholder geometry) + emit editable component deck
-- [ ] Document `python-pptx` install + graceful-degradation path in pptx-tooling.md
-- [ ] Dry-run review_deck.py on a self-generated test .pptx; capture issues
+### Iteration 2 — make it executable ✅ DONE
+- [x] `assets/review_deck.py` — outline + titles-only read → JSON/MD; argparse; install-guard
+- [x] `assets/build_deck.py` — `fingerprint` (layouts/fonts/colors/geometry) + `build` (editable deck from storyline.json, layout-by-name w/ fallback warn, Markdown degradation)
+- [x] python-pptx install + degradation path documented (pptx-tooling.md §Scripts updated to present tense)
+- [x] Dry-run in temp venv (python-pptx 1.0.2): fingerprint ✓, build 3 slides ✓ (fallback warn fired), review roundtrip read titles back ✓, degradation via system python ✓. SKILL.md caveats dropped.
 
 ### Iteration 3 — fidelity + viability hardening
 - [ ] Build a synthetic template, run Mode B, diff output theme vs template (gate 1: fidelity)
@@ -50,6 +50,13 @@
 
 ## Log (newest first)
 
+- **Iter 2 done (2026-06-19):** wrote both CLIs. `review_deck.py` (outline + titles-only read,
+  argparse, install-guard on missing python-pptx). `build_deck.py` (`fingerprint` reads
+  layouts/major-minor-fonts/clrScheme-colors/placeholder-geometry; `build` fills real placeholders
+  by idx, picks layout by name with fallback-warn, degrades to Markdown storyline when pptx absent).
+  Tested in temp venv (python-pptx 1.0.2) against the default template: fingerprint ✓, build 3 slides
+  ✓, **review roundtrip read the 3 action titles back ✓** (proves editable placeholders), degradation
+  via system python ✓. Dropped the "lands iter 2 / fallback-first" caveats from SKILL.md + pptx-tooling.md. Committed.
 - **Iter 1 done (2026-06-19):** workflow drafted all 8 shards + SKILL.md router (10 agents, ~340k tok).
   Self-audit: Fidelity 5 / Viability 5 / Persuasion 4 — load-bearing defs (MECE, action title, SCQA
   Answer=apex, deductive-vs-inductive, 3-gate rubric) defined once + cross-referenced identically, no

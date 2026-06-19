@@ -135,6 +135,9 @@ Feed `title` per slide into the action-title / so-what test, and the title seque
 
 ## Scripts
 
-Full CLIs land iteration 2:
-- `assets/build_deck.py` — extract template fingerprint + emit editable component deck (degrades to Markdown).
-- `assets/review_deck.py` — extract outline (slide #, layout, title, body, notes) → JSON/MD.
+CLIs wrap these recipes (`python <script> --help`):
+- `assets/build_deck.py fingerprint <template.pptx>` — emit the style fingerprint (layouts, fonts, colors, placeholder geometry) as JSON.
+- `assets/build_deck.py build <template.pptx> <storyline.json> -o out.pptx` — emit an editable component deck; picks layouts by name (falls back to index + warns), degrades to a Markdown storyline when python-pptx is absent.
+- `assets/review_deck.py <deck.pptx> [--format md]` — extract outline (slide #, layout, title, body, notes) + a titles-only read → JSON/MD.
+
+`storyline.json`: `{"title": str, "slides": [{"layout": str, "title": str, "bullets": [{"text": str, "level": int}], "notes": str}]}`.
