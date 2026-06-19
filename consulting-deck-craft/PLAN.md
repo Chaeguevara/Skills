@@ -6,12 +6,11 @@
 
 ## State (update every iteration)
 
-- **Iteration:** 4 (DONE) → 5 (next)
-- **Phase:** all 3 gates now have a concrete scored rubric → next: one end-to-end worked example hitting 3/3, then definition-of-done.
-- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards (all cross-links resolve), 2 tested CLIs. Gate-1/2 proven on a real .pptx; gate-3 scorecard in react-loop.md.
-- **What's next:** iteration 5 — a single end-to-end worked example (ADVISE → BUILD → REVIEW) carried through all three gates to ≥4 each, written up as the skill's canonical demo; then tick the definition-of-done.
-- **Blocking/unknowns:** no real sample template on disk → custom-theme synthetic via zip edit works for fidelity tests; python-pptx 1.0.2 in venv.
-- **ReAct last score:** iter 1 self-audit 5/5/4. iter 3 end-to-end Gate 1 + Gate 2 PASS. iter 4: gate-3 persuasion now has a 6-element compelling-vs-competent scorecard (the reframe + conviction are the win levers).
+- **Iteration:** 5 (DONE). **Core skill is feature-complete** — all 3 modes executable + validated, all gates have scored rubrics, one end-to-end demo at 5/5/5, definition-of-done met.
+- **Phase:** maintenance / polish. Future iterations = breadth (more worked examples, real client templates if provided), depth (more logic-error patterns), or trims.
+- **What exists:** SPEC.md, PLAN.md, SKILL.md router, **9 references/ shards** (incl. worked-example.md; all cross-links resolve), 2 tested CLIs. Gates 1/2/3 all proven end-to-end.
+- **What's next (optional backlog):** (a) more worked examples in other verticals; (b) expand logic-errors.md with more non-sequitur/MECE patterns; (c) if a real client template/.pptx appears, calibrate Mode B fidelity against it; (d) shard trims if any exceed 6KB.
+- **ReAct last score:** end-to-end demo (SaaS churn) **Gate 1 = 5 / Gate 2 = 5 / Gate 3 = 5** (`references/worked-example.md`). iter 1 self-audit 5/5/4; iter 3 gates 1+2 proven on a real .pptx; iter 4 added gate-3 scorecard.
 
 ## Backlog (ordered; check off as done)
 
@@ -43,13 +42,21 @@
 - [x] Added the **Gate-3 "compelling vs competent" scorecard** to react-loop.md — 6 scored elements (owned pick, client-specific proof, reframe, pre-empted risk, traceable claims, datable step); biggest lever = the reframe (#3) + conviction (#1).
 - [x] Cross-link sweep: all 8 `references/*.md` mentions resolve (verified). Shard sizes 4.7–6.6KB (thick gate/recipe shards slightly over the soft 2–5KB target — acceptable, content is load-bearing; trimming would lose recipes).
 
-### Ongoing / definition-of-done
-- [ ] SKILL.md description has concrete trigger phrases (review deck, find logic errors, make slides from template, 제안서, 논술)
-- [ ] All three gates pass on at least one end-to-end worked example (advise → build → review)
-- [ ] `git add` + atomic commit per meaningful iteration (Tim Pope style; see git-commit-message-quality skill)
+### Iteration 5 — canonical end-to-end demo ✅ DONE
+- [x] Built one situation (SaaS NRR 112→98) through ADVISE→BUILD→REVIEW for real (build_deck + review_deck in venv); titles-only read stands alone as the argument. Wrote `references/worked-example.md`, scored **5/5/5**. Linked from SKILL.md reference map.
+
+### Definition-of-done ✅
+- [x] SKILL.md description has concrete EN+KO trigger phrases (since iter 1).
+- [x] All three gates pass on an end-to-end worked example (advise→build→review) — `references/worked-example.md`, 5/5/5.
+- [x] Atomic commit per iteration (Tim Pope style) — every iter 1–5 committed separately.
 
 ## Log (newest first)
 
+- **Iter 5 done (2026-06-19):** canonical end-to-end demo. Ran one situation (mid-market SaaS, NRR
+  112→98) through ADVISE→BUILD→REVIEW for real (build_deck.py → 5 editable slides; review_deck.py →
+  titles-only read that stands alone as the argument). Wrote `references/worked-example.md` (SCQA +
+  서론·본론·결론 + the reframe "churn is activation not product" + 5-part close + the 3-gate scorecard),
+  scored **5/5/5**. Linked from SKILL.md reference map. **Definition-of-done met — core skill complete.**
 - **Iter 4 done (2026-06-19):** gate-3 (persuasion) deepening. Added a **"compelling vs competent"
   scorecard** to react-loop.md: 6 scored elements (one owned recommendation · client-specific proof ·
   reframe/non-obvious insight · pre-empted risk 반론재반박 · earned traceable claims · datable first step),

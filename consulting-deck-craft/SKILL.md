@@ -63,6 +63,7 @@ Every output is scored on three gates, 1–5 each; cite `references/react-loop.m
 | `references/pptx-tooling.md` | The python-pptx I/O: template style extraction, editable build, review-outline extraction, degradation. |
 | `references/story-noonsul.md` | Mode C engine — 논술 → recommendation, 서론·본론·결론, 반론 재반박, the 5-part "go with this person" close. |
 | `references/react-loop.md` | The 3-gate scorecard (1–5), per-gate failure tells, the ReAct draft→score→revise loop, resume/log into PLAN.md. |
+| `references/worked-example.md` | The canonical end-to-end demo (ADVISE→BUILD→REVIEW, SaaS-churn) scored 5/5/5 — what "done" looks like; copy its shape. |
 
 ## Notes
 
