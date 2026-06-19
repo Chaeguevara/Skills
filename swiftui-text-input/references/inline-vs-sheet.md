@@ -1,9 +1,6 @@
----
-name: swiftui-inline-textfield-vs-sheet
-description: 짧은 단일 값 (vision statement, 한 줄 라벨, 짧은 이름, 한 줄 메모) 캡처할 때 sheet / popover 띄우지 말고 그 자리에서 inline `TextField` + `@FocusState` 가 정답. 사용자한테 surface 하나 덜 보이고 키 하나로 끝남. 트리거 — SwiftUI 에 짧은 user-editable 텍스트 필드 추가 요청, 기존 프로젝트에 `SessionNotesPanel` 같은 sheet/popover 노트 패턴이 있어서 본능적으로 그 패턴을 적용하려 할 때, 사용자가 "창 띄우지 말고 그냥 거기다 써" / "그 위에 쓰면 될 거 같은데" / "한 surface 에서 끝내자" 같은 피드백 줄 때. 핵심 패턴 — capsule background + `TextField(placeholder, text: $binding)` + `@FocusState` + `.onTapGesture { focused = true }` 로 배경 영역 클릭도 focus + `.submitLabel(.done)` + `.onSubmit { focused = false }` + 포커스 상태 따라 border opacity / width 살짝 변화 (native focus ring 같은 affordance).
----
-
 # 짧은 값 캡처는 sheet 띄우지 말고 inline TextField
+
+짧은 단일 값 (vision statement, 한 줄 라벨, 짧은 이름, 한 줄 메모) 캡처할 때 sheet / popover 띄우지 말고 그 자리에서 inline `TextField` + `@FocusState` 가 정답. 사용자한테 surface 하나 덜 보이고 키 하나로 끝남. 핵심 패턴 — capsule background + `TextField(placeholder, text: $binding)` + `@FocusState` + `.onTapGesture { focused = true }` 로 배경 영역 클릭도 focus + `.submitLabel(.done)` + `.onSubmit { focused = false }` + 포커스 상태 따라 border opacity / width 살짝 변화 (native focus ring 같은 affordance).
 
 ## Trigger
 
@@ -82,7 +79,7 @@ TextField("Set your vision", text: $model.vision, axis: .vertical)
     .lineLimit(1...4)  // 1줄 시작, 4줄까지 자동 확장
 ```
 
-   단점: macOS 에서 Return 이 *commit* 으로 동작 (줄바꿈 안 됨, `[[swiftui-texteditor-vs-textfield-macos]]` 참조). 한 줄 + 가끔 길게 정도면 OK.
+   단점: macOS 에서 Return 이 *commit* 으로 동작 (줄바꿈 안 됨, `references/texteditor-vs-textfield.md` 참조). 한 줄 + 가끔 길게 정도면 OK.
 
 ## Expected result
 
@@ -99,7 +96,7 @@ TextField("Set your vision", text: $model.vision, axis: .vertical)
 | 한 줄 적는 데 sheet 4단계 + 그 사이 timer 화면 못 봄 (sheet/popover 가 위에 떠 있어서) | sheet/popover 는 *컨텐츠가 main view 와 conceptually 분리* 될 때 가치 — 한 줄짜리 값은 main view 의 일부 | step 2 inline 패턴으로 교체 |
 | 아이콘 / capsule 가장자리 탭해도 포커스 안 들어감 | TextField 의 native hit area 는 텍스트 영역만 | `.contentShape(Capsule())` + `.onTapGesture { focused = true }` |
 | iOS sheet vs macOS popover 분기로 코드 두 배 | 플랫폼별 presentation 패턴 차이 | inline TextField 는 분기 자체가 불필요 |
-| macOS 에서 Return 이 줄바꿈 안 됨 (`axis: .vertical` 사용 시) | macOS 의 Return 은 commit 동작 | `[[swiftui-texteditor-vs-textfield-macos]]` 참조 |
+| macOS 에서 Return 이 줄바꿈 안 됨 (`axis: .vertical` 사용 시) | macOS 의 Return 은 commit 동작 | `references/texteditor-vs-textfield.md` 참조 |
 
 ## Don't
 
@@ -146,5 +143,5 @@ Button { visionEditorPresented = true } label: {
   - **Reference content** — 사용자가 다른 view 내용 보면서 결정해야 하는 거.
   - 판단 기준: "값 하나 적고 끝나나?" Yes → inline. No → sheet.
 - 관련 스킬:
-  - `[[swiftui-texteditor-vs-textfield-macos]]` — macOS 에서 TextField axis:.vertical 함정 (Return 이 줄바꿈 안 됨)
+  - `references/texteditor-vs-textfield.md` — macOS 에서 TextField axis:.vertical 함정 (Return 이 줄바꿈 안 됨)
   - `[[design-feedback-checkpoint]]` — UI 변경 제안 + 사용자 의견 요청 페어 — "사용자가 '그 위에 쓰면 된다' 라고 했을 때 sheet 그대로 두지 말기"

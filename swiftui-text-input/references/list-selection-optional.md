@@ -1,9 +1,6 @@
----
-name: swiftui-list-selection-ios-optional
-description: SwiftUI `List(items, selection: $state) { ... }` 의 single-selection 시그니처는 iOS / iPadOS 에선 `Binding<Element?>` (Optional) 만 받는다. `Binding<Element>` (non-Optional) 은 macOS-only. 트리거 — iPad / iOS `NavigationSplitView` sidebar 에 `List(_:selection:rowContent:)` 쓸 때, 빌드 에러 "init(_:selection:rowContent:) is unavailable in iOS", macOS 코드를 iPad 로 복붙했을 때, `@State var selected: Section = .timer` 패턴 보일 때. 한 줄 fix — `@State var selected: Section? = .timer` (Optional 로) 바꾸고 사용처에선 `selected ?? .timer` 폴백.
----
-
 # iOS `List(_:selection:rowContent:)` 는 Optional binding 필수
+
+SwiftUI `List(items, selection: $state) { ... }` 의 single-selection 시그니처는 iOS / iPadOS 에선 `Binding<Element?>` (Optional) 만 받는다. `Binding<Element>` (non-Optional) 은 macOS-only. 한 줄 fix — `@State var selected: Section? = .timer` (Optional 로) 바꾸고 사용처에선 `selected ?? .timer` 폴백.
 
 ## Trigger
 
@@ -86,4 +83,4 @@ struct iPadLayout: View {
 | iOS / iPadOS / visionOS | `Binding<Element?>` 만 (또는 multi-select 용 `Binding<Set<Element>>`) |
 
 - 이유: macOS 의 List sidebar 는 전통적으로 "1개 항상 선택" 패턴이라 non-Optional 도 지원. iOS 는 "선택 해제 가능" 이 기본이라 Optional 만 지원.
-- 관련 skill: `[[swiftui-window-vs-windowgroup-menubarextra]]` — macOS / iPad 같은 sidebar 패턴을 다른 scene type 으로 다룰 때 발생하는 별개 이슈
+- 관련 skill: `swiftui-macos-window` (`references/window-vs-windowgroup.md`) — macOS / iPad 같은 sidebar 패턴을 다른 scene type 으로 다룰 때 발생하는 별개 이슈

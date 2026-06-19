@@ -40,8 +40,9 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
   Script: `window_doctor.sh` (CGWindowList bounds probe + plist `NSWindow Frame` reader — both duplicated
   across the members). Discriminators: defaultsize=0×0 CPU-normal · menubarextra=0×0 + CPU100% + TimelineView ·
   offscreen=normal-size-but-off-screen(external monitor) · window-vs-windowgroup=window won't open after relaunch. ✅ iter (this fire)
-- [ ] **INT-2 `swiftui-text-input`** ← swiftui-texteditor-vs-textfield-macos, swiftui-inline-textfield-vs-sheet,
-  swiftui-form-binding-closure-typecheck-timeout, swiftui-list-selection-ios-optional. Script: optional grep for the pitfalls.
+- [x] **INT-2 `swiftui-text-input`** ← swiftui-texteditor-vs-textfield-macos, swiftui-inline-textfield-vs-sheet,
+  swiftui-form-binding-closure-typecheck-timeout, swiftui-list-selection-ios-optional.
+  Script: `text_input_lint.sh` (greps Swift source for all 4 pitfalls). 4→1, renames clean. ✅
 - [ ] **INT-3 `macos-native`** ← macos-nspanel-blocking-dismiss, macos-nspanel-screensaver-overlay,
   macos-app-launch-diagnosis, macos-sandbox-savepanel-entitlement, macos-nfd-korean-filenames.
   Script: `macos_app_doctor.sh` (ps/sample/CGWindowList/screencapture — app-launch-diagnosis already has these).
@@ -67,11 +68,12 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Iteration:** 2 (policy received; executing INT-1 `swiftui-macos-window`).
-- **Topics integrated:** 1 (INT-1, this fire). **Skills removed:** 4 → 1.
-- **Next fire:** INT-2 `swiftui-text-input`.
+- **Topics integrated:** 2 (INT-1, INT-2). **Skill count:** 69 → 63 (8 skills → 2 topics).
+- **Next:** INT-3 `macos-native` (5 skills + macos_app_doctor.sh).
 
 ## Log (newest first)
+- **Iter 3 (2026-06-19, dynamic tick):** INT-2 `swiftui-text-input` — 4 text-input/form-binding skills
+  → 1 topic + 4 shards + `text_input_lint.sh`. Renames clean, fixes preserved.
 - **Iter 2 (2026-06-19):** Received topic-integration policy (supersedes "0 merges"). Classified 48
   orphans / 21 developed. Built the queue (15 integrations). Executed INT-1 `swiftui-macos-window`
   (4 window/menubar skills → 1 topic skill + 4 shards + window_doctor.sh).
