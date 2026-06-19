@@ -1,9 +1,8 @@
----
-name: web-perf
-description: Analyzes web performance using Chrome DevTools MCP. Measures Core Web Vitals (LCP, INP, CLS) and supplementary metrics (FCP, TBT, Speed Index), identifies render-blocking resources, network dependency chains, layout shifts, caching issues, and accessibility gaps. Use when asked to audit, profile, debug, or optimize page load performance, Lighthouse scores, or site speed. Biases towards retrieval from current documentation over pre-trained knowledge.
----
+# Web Performance Audit (Lighthouse / web-vitals hub)
 
-# Web Performance Audit
+The phased front-end performance audit. Run this first — it surfaces the Lighthouse flags. Then route each finding to its fix shard (`references/browserslist-turbopack.md`, `references/preconnect-strategy.md`, `references/cls-korean-fonts.md`) via the Route table in `../SKILL.md`.
+
+Analyzes web performance using Chrome DevTools MCP. Measures Core Web Vitals (LCP, INP, CLS) and supplementary metrics (FCP, TBT, Speed Index), identifies render-blocking resources, network dependency chains, layout shifts, caching issues, and accessibility gaps. Use when asked to audit, profile, debug, or optimize page load performance, Lighthouse scores, or site speed. Biases towards retrieval from current documentation over pre-trained knowledge.
 
 ## Trigger
 
@@ -74,7 +73,7 @@ Check each of these 6 items:
 3. **Missing preloads**: Critical resources (fonts, hero images, key scripts) not preloaded
 4. **Caching issues**: Missing or weak `Cache-Control`, `ETag`, or `Last-Modified` headers
 5. **Large payloads**: Uncompressed or oversized JS/CSS bundles
-6. **Unused preconnects**: If flagged, verify by checking if ANY requests went to that origin. If zero requests, it's definitively unused — recommend removal. If requests exist but loaded late, the preconnect may still be valuable.
+6. **Unused preconnects**: If flagged, verify by checking if ANY requests went to that origin. If zero requests, it's definitively unused — recommend removal. If requests exist but loaded late, the preconnect may still be valuable. (Full fix → `references/preconnect-strategy.md`.)
 
 For detailed request info: `get_network_request(reqid: <id>)`
 
@@ -113,7 +112,7 @@ For detailed request info: `get_network_request(reqid: <id>)`
    d. Polyfills:
    - Check for `@babel/preset-env` targets and `useBuiltIns` setting
    - Look for `core-js` imports (often oversized)
-   - Check `browserslist` config for overly broad targeting
+   - Check `browserslist` config for overly broad targeting (Next 16 + Turbopack legacy-JS fix → `references/browserslist-turbopack.md`)
 
    e. Compression & minification:
    - Check for `terser`, `esbuild`, or `swc` minification
@@ -140,7 +139,7 @@ For detailed request info: `get_network_request(reqid: <id>)`
 | `navigate_page` / `performance_start_trace` unavailable | chrome-devtools MCP server not configured | Give the user the Step 1 MCP config JSON and stop |
 | Trace returns empty or fails | Page didn't load correctly | Re-run `navigate_page` first, verify load, then retrace |
 | Insight name not found | Names vary across Chrome DevTools versions | Inspect the trace response / `insightSetId` to list available insights |
-| "Unused preconnect" flagged | Origin may still receive late requests | Count requests to that origin: zero = definitively unused, recommend removal; late requests = preconnect may still be valuable |
+| "Unused preconnect" flagged | Origin may still receive late requests | Count requests to that origin: zero = definitively unused, recommend removal; late requests = preconnect may still be valuable (`references/preconnect-strategy.md`) |
 
 ## Don't
 

@@ -1,10 +1,6 @@
----
-name: nextjs-browserslist-turbopack
-description: Modern-target browser compilation in Next.js 16+ with Turbopack. Triggers when Lighthouse "Legacy JavaScript" still flags Array.prototype.at / flat / flatMap / Object.fromEntries / Object.hasOwn polyfills despite setting browserslist, or when a Next.js bundle ships ~14KB of unnecessary polyfills.
-disable-model-invocation: false
----
-
 # Next.js 16 + Turbopack + browserslist
+
+Modern-target browser compilation in Next.js 16+ with Turbopack. Fixes the Lighthouse "Legacy JavaScript" insight that still flags `Array.prototype.at` / `flat` / `flatMap` / `Object.fromEntries` / `Object.hasOwn` polyfills (~14 KB) despite a `browserslist` field.
 
 ## Trigger
 
@@ -42,7 +38,7 @@ grep -lE 'Array\.prototype\.at|Object\.fromEntries|Object\.hasOwn' .next/static/
 5. Or run the bundled checker (greps built chunks for legacy method polyfills, reports which chunk has them):
 
 ```bash
-bash ~/.claude/skills/nextjs-browserslist-turbopack/scripts/check-polyfills.sh /path/to/project
+bash ~/.claude/skills/nextjs-performance/assets/check-polyfills.sh /path/to/project
 ```
 
 ## Expected result
@@ -67,4 +63,4 @@ bash ~/.claude/skills/nextjs-browserslist-turbopack/scripts/check-polyfills.sh /
 
 ## Notes
 
-- `scripts/check-polyfills.sh` — grep built chunks for legacy method polyfills, report which chunk has them.
+- `assets/check-polyfills.sh` — grep built chunks for legacy method polyfills, report which chunk has them.

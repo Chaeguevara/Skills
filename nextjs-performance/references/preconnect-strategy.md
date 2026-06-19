@@ -1,10 +1,6 @@
----
-name: nextjs-preconnect-strategy
-description: Decide where and how many preconnect / dns-prefetch hints to add in a Next.js App Router site. Triggers when adding `<link rel="preconnect">`, when Lighthouse reports "Unused preconnect" or "Avoid more than 4 preconnects", or when 3rd-party scripts (Kakao SDK, AdSense, GA, Stripe, etc.) need handshake-cost optimization.
-disable-model-invocation: false
----
-
 # preconnect strategy
+
+Decide where and how many preconnect / dns-prefetch hints to add in a Next.js App Router site. Fixes Lighthouse "Unused preconnect" / "Avoid more than 4 preconnects" and 3rd-party handshake cost (Kakao SDK, AdSense, GA, Stripe).
 
 ## Trigger
 

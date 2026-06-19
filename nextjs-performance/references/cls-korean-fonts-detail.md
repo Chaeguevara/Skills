@@ -1,5 +1,7 @@
 # Korean fonts + CLS — extended reference
 
+Companion detail for `references/cls-korean-fonts.md`. Use when you must ship a Korean web font (brand-critical, Option 1) and need the exact next/font configs, a native-looking CSS fallback chain, the reasons subsetting fails, and how to verify CLS.
+
 ## Common Korean fonts and recommended next/font config
 
 ```ts

@@ -56,7 +56,8 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
   Script: `widget_lint.sh` (4 pitfalls). 4→1. ✅ — swiftdata + xcstrings left standalone (INT-16/17, queue bottom).
 - [x] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility.
   Script: `swiftui_view_lint.sh` (hit-test + tint-contrast). 2→1, inline (git mv). ✅ — fileexporter-native-save deferred → INT-18 (fold into macos-native, save-panel sibling).
-- [ ] **INT-8 `nextjs-performance`** ← web-perf(hub), nextjs-browserslist-turbopack, nextjs-preconnect-strategy, nextjs-cls-korean-fonts. Script: Lighthouse-flag→fix mapper.
+- [x] **INT-8 `nextjs-performance`** ← web-perf(hub), nextjs-browserslist-turbopack, nextjs-preconnect-strategy, nextjs-cls-korean-fonts.
+  4→1 + 5 shards (cls reference.md → cls-korean-fonts-detail.md). Kept both scripts (check-polyfills.sh, check-fonts.sh); Route table = the Lighthouse-flag→fix mapper. ✅
 - [ ] **INT-9 `nextjs-bundle`** ← nextjs-conditional-feature-bundling, nextjs-static-route-bundle, rsc-client-prop-shape, nextjs-search-params-ssg, feature-flag-removal, ssg-determinism.
 - [ ] **INT-10 `nextjs-adsense-seo`** ← nextjs-adsense-script, adsense-content-approval-strategy, nextjs-og-image-metadata.
 - [ ] **INT-11 `web-maps`** ← leaflet-marker-hitbox, kakao-map-client-nav-relayout.
@@ -73,10 +74,13 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 7 (INT-1..7). **Skill count:** 69 → 50 (26 skills → 7 topics).
-- **Next:** INT-8 `nextjs-performance` (web-perf hub + 3 nextjs perf orphans). First unchecked = INT-8 (queue reordered; LOW-pri INT-16/17/18 now at bottom).
+- **Topics integrated:** 8 (INT-1..8). **Skill count:** 69 → 47 (30 skills → 8 topics).
+- **Next:** INT-9 `nextjs-bundle` (conditional-feature, static-route, rsc-client-prop, search-params-ssg, feature-flag-removal, ssg-determinism).
 
 ## Log (newest first)
+- **Iter 9 (2026-06-19, 2hr cron):** INT-8 `nextjs-performance` — web-perf hub + 3 nextjs perf orphans
+  → 1 topic + 5 shards (folded cls reference.md) + 2 kept scripts (check-polyfills, check-fonts). Route
+  table keyed by exact Lighthouse wording = the flag→fix mapper.
 - **Iter 8 (2026-06-19, dynamic tick):** INT-7 `swiftui-rendering` — 2 view-layer skills
   (stroke-only-hittest, tinted-chip-legibility) → 1 topic + 2 shards + `swiftui_view_lint.sh`. Inline
   (git mv). Fixed queue ordering: moved LOW-pri INT-16/17 + new INT-18 (fileexporter→macos-native) to bottom.

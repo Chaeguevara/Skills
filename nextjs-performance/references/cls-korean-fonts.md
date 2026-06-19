@@ -1,10 +1,8 @@
----
-name: nextjs-cls-korean-fonts
-description: Korean web fonts in Next.js — CLS and LCP trade-offs. Triggers when seeing high CLS, Poor LCP on mobile, "Render blocking requests" with woff2 in critical path, or when adding next/font/google for a Korean font.
-disable-model-invocation: false
----
-
 # Korean fonts in Next.js — CLS and LCP
+
+Korean web fonts in Next.js — CLS and LCP trade-offs. Fixes high CLS, Poor LCP on mobile, "Render blocking requests" with woff2 in the critical path, or adding `next/font/google` for a Korean font.
+
+Extended configs (Noto Sans KR / Pretendard / Spoqa next/font snippets, native-looking CSS fallback chain, why subsetting fails, CLS verification) → `references/cls-korean-fonts-detail.md`.
 
 ## Trigger
 
@@ -70,6 +68,12 @@ npx lighthouse https://your-site.com --form-factor=mobile --view
 # Check "Render blocking requests" for CSS time including @font-face declarations
 ```
 
+   Or run the bundled checker (audits `display`, `preload`, `subsets` for any Korean font import):
+
+```bash
+bash ~/.claude/skills/nextjs-performance/assets/check-fonts.sh /path/to/project
+```
+
 ## Expected result
 
 Option 2: 0 KB of font assets fetched, 0 KB of @font-face rules in CSS, Korean text renders instantly with native OS font, no woff2 in Lighthouse critical path. Most Korean users won't notice (they're used to these fonts in 카카오톡, 네이버, 인스타).
@@ -93,8 +97,8 @@ Option 1: CLS ~0; woff2 fetch cost remains.
 
 ## Notes
 
-- `reference.md` — Pretendard / Spoqa configs if you must use a web font, CSS fallback chain that looks native.
-- `scripts/check-fonts.sh` — audit `display`, `preload`, `subsets` for any Korean font import:
+- `references/cls-korean-fonts-detail.md` — Pretendard / Spoqa configs if you must use a web font, CSS fallback chain that looks native, why subsetting Korean Unicode doesn't help, CLS verification.
+- `assets/check-fonts.sh` — audit `display`, `preload`, `subsets` for any Korean font import:
   ```bash
-  bash ~/.claude/skills/nextjs-cls-korean-fonts/scripts/check-fonts.sh /path/to/project
+  bash ~/.claude/skills/nextjs-performance/assets/check-fonts.sh /path/to/project
   ```
