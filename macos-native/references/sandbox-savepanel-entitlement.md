@@ -1,9 +1,8 @@
----
-name: macos-sandbox-savepanel-entitlement
-description: macOS sandboxed 앱에서 `NSSavePanel.begin(...)` 또는 SwiftUI `.fileExporter` 를 띄우려 하면 console 에 "your app has the User Selected File Read entitlement but it needs User Selected File Read/Write to display save panels" 메시지가 뜨면서 panel 이 *아예 표시 안 됨*. 사용자 입장에선 "Export 버튼 눌러도 아무 반응 없음" 처럼 보이는 silent failure. 트리거 — macOS sandboxed app 에 export / save-to-file 기능 추가하면서 NSSavePanel 또는 `.fileExporter` 호출, 위 console 메시지 봤을 때, 사용자가 "버튼 눌러도 아무것도 안 뜬다" 보고할 때. 한 줄 fix — `.entitlements` 의 `com.apple.security.files.user-selected.read-only` 를 `...read-write` 로 변경. read-write 켰다고 전체 disk 접근 아님 — sandbox 가 여전히 사용자가 명시적으로 고른 경로만 허용.
----
+# Sandboxed Save/Export panel silently does nothing — read-write entitlement
 
-# macOS sandbox + NSSavePanel — read-write entitlement
+macOS sandboxed 앱에서 `NSSavePanel.begin(...)` 또는 SwiftUI `.fileExporter` 를 띄우려 하면 console 에 "your app has the User Selected File Read entitlement but it needs User Selected File Read/Write to display save panels" 메시지가 뜨면서 panel 이 *아예 표시 안 됨*. 사용자 입장에선 "Export 눌러도 반응 없음" 처럼 보이는 silent failure.
+
+한 줄 fix — `.entitlements` 의 `com.apple.security.files.user-selected.read-only` 를 `...read-write` 로 변경. read-write 켰다고 전체 disk 접근 아님 — sandbox 가 여전히 사용자가 명시적으로 고른 경로만 허용.
 
 ## Trigger
 

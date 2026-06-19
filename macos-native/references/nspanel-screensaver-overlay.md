@@ -1,9 +1,6 @@
----
-name: macos-nspanel-screensaver-overlay
-description: macOS 에서 모든 앱 위에 떠 모든 Space (다른 데스크탑, full-screen 앱 포함) 에서 보이는 일시적 alert/overlay 윈도우. UNUserNotification 으로는 부족해서 "지금 당장 사용자가 봐야 한다" 인 케이스. 트리거 — 사용자가 macOS 에서 "알림이 약해서 자꾸 놓친다", "화면 전체 덮는 alert 같은 게 필요하다", 페이즈 boundary / 세션 종료 / break 시간 등 강한 attention 필요할 때. 핵심 패턴 — `NSPanel(styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView])` + `level = .screenSaver` + `collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]` + 모든 NSScreen union frame 으로 set, `orderFrontRegardless()` 로 띄움.
----
+# macOS overlay floating above ALL apps & Spaces (incl. full-screen)
 
-# 모든 앱 위에 떠 모든 Space 에서 보이는 macOS overlay
+모든 앱 위에 떠 모든 Space (다른 데스크탑, full-screen 앱 포함) 에서 보이는 일시적 alert/overlay 윈도우. UNUserNotification 으로는 부족해서 "지금 당장 사용자가 봐야 한다" 인 케이스. 핵심 — `NSPanel(styleMask: [.nonactivatingPanel, .borderless, .fullSizeContentView])` + `level = .screenSaver` + `collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]` + 모든 NSScreen union frame 으로 set, `orderFrontRegardless()` 로 띄움.
 
 ## Trigger
 
@@ -174,6 +171,7 @@ let unionFrame = NSScreen.screens.reduce(NSScreen.main?.frame ?? .zero) { acc, s
 
 단, Failure table 의 "모니터 사이 갭" 함정 그대로 적용됨. 한 화면 고정의 trade-off: 다른 화면은 dim 안 됨. 보통 ok — 사용자 시선이 메인 화면에 있어서. 정말 모든 화면을 dim 해야 하면, 화면당 panel 1개씩 띄우는 게 좌표 산수보다 안전.
 
-관련 skill:
+관련 shard:
+- `references/nspanel-blocking-dismiss.md` — 이 overlay 를 *절대 실수로 못 닫게* dismiss 강도를 높이는 패턴 (이 shard 의 controller 위에 얹음).
 - `[[swiftui-window-vs-windowgroup-menubarextra]]` — 일반 윈도우 띄우는 별개 패턴 (NSPanel 은 특수용)
 - `[[swiftui-cross-platform-conditional-modifiers]]` — 이 패턴은 macOS only 라 `#if os(macOS)` 안에 두기

@@ -1,9 +1,8 @@
----
-name: macos-app-launch-diagnosis
-description: macOS 앱이 "빌드는 되는데 실행 후 화면이 안 뜬다" / "프로세스는 살아있는데 보이지 않는다" / "100% CPU 만 잡힌다" 같은 모호한 증상을 체계적으로 진단하는 명령어 모음. 트리거 — 사용자가 "앱이 안 뜬다" / "구동 안 됨" / "메모리 문제인 것 같다" 같이 증상이 분명하지 않을 때, macOS SwiftUI 앱 디버깅 시작 시. 핵심 도구 — `ps -p $PID -o pid,state,%cpu` (CPU 폭주 확인) + `sample $PID 2` (stack trace) + `CGWindowList` (윈도우 bounds + 위치) + `screencapture -D N` (외부 디스플레이 캡쳐).
----
+# "App builds but no window appears / alive but invisible / 100% CPU" — diagnosis
 
-# "앱이 안 뜬다" 진단 워크플로우
+macOS 앱이 "빌드는 되는데 실행 후 화면이 안 뜬다" / "프로세스는 살아있는데 보이지 않는다" / "100% CPU 만 잡힌다" 같은 모호한 증상을 체계적으로 진단하는 명령어 모음. 핵심 도구 — `ps -p $PID -o pid,state,%cpu` (CPU 폭주 확인) + `sample $PID 2` (stack trace) + `CGWindowList` (윈도우 bounds + 위치) + `screencapture -D N` (외부 디스플레이 캡쳐).
+
+> 처음 4개 신호 (ps / sample / CGWindowList / external-display) 는 `assets/macos_app_doctor.sh <AppNameOrPID>` 가 한 번에 모아준다. 그걸로 먼저 본 뒤, 아래 단계로 깊게 판다.
 
 ## Trigger
 

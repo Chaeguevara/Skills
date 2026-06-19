@@ -43,9 +43,9 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [x] **INT-2 `swiftui-text-input`** ← swiftui-texteditor-vs-textfield-macos, swiftui-inline-textfield-vs-sheet,
   swiftui-form-binding-closure-typecheck-timeout, swiftui-list-selection-ios-optional.
   Script: `text_input_lint.sh` (greps Swift source for all 4 pitfalls). 4→1, renames clean. ✅
-- [ ] **INT-3 `macos-native`** ← macos-nspanel-blocking-dismiss, macos-nspanel-screensaver-overlay,
+- [x] **INT-3 `macos-native`** ← macos-nspanel-blocking-dismiss, macos-nspanel-screensaver-overlay,
   macos-app-launch-diagnosis, macos-sandbox-savepanel-entitlement, macos-nfd-korean-filenames.
-  Script: `macos_app_doctor.sh` (ps/sample/CGWindowList/screencapture — app-launch-diagnosis already has these).
+  Script: `macos_app_doctor.sh` (ps/sample/CGWindowList/screencapture). 5→1, renames clean. ✅
 - [ ] **INT-4 `apple-build`** ← xcodegen-share-files-widget-extension, xcodebuild-developer-dir-override,
   sourcekit-stale-no-such-module, apple-watchos-target-exclude-shared-views, swiftui-cross-platform-conditional-modifiers.
   Script: `build_doctor.sh` (DEVELOPER_DIR autodetect + xcodebuild destination helper).
@@ -68,10 +68,12 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 2 (INT-1, INT-2). **Skill count:** 69 → 63 (8 skills → 2 topics).
-- **Next:** INT-3 `macos-native` (5 skills + macos_app_doctor.sh).
+- **Topics integrated:** 3 (INT-1/2/3). **Skill count:** 69 → 59 (13 skills → 3 topics).
+- **Next:** INT-4 `apple-build` (5 skills + build_doctor.sh).
 
 ## Log (newest first)
+- **Iter 4 (2026-06-19, dynamic tick):** INT-3 `macos-native` — 5 macOS skills (nspanel x2, app-launch,
+  savepanel-entitlement, nfd-filenames) → 1 topic + 5 shards + `macos_app_doctor.sh`. Renames clean.
 - **Iter 3 (2026-06-19, dynamic tick):** INT-2 `swiftui-text-input` — 4 text-input/form-binding skills
   → 1 topic + 4 shards + `text_input_lint.sh`. Renames clean, fixes preserved.
 - **Iter 2 (2026-06-19):** Received topic-integration policy (supersedes "0 merges"). Classified 48

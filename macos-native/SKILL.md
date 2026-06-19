@@ -1,0 +1,55 @@
+---
+name: macos-native
+description: 네이티브 macOS (AppKit / SwiftUI / sandbox / filesystem) 의 다섯 가지 함정을 증상별로 진단하고 맞는 fix shard 로 라우팅한다 — native macOS pitfalls. (1) NSPanel overlay 가 사용자가 *실수로 못 닫게* 해야 함 (phase boundary / break / forced confirmation) — 백드롭 클릭 / Return / Escape 로 너무 쉽게 닫힘 ("알림이 너무 쉽게 꺼진다" / "정확히 버튼을 눌러야 닫히게" / "키보드로 못 끄게") → blocking-dismiss (`canBecomeKey=false` + `canBecomeMain=false` subclass, no backdrop `.onTapGesture`, no Return/Escape `.keyboardShortcut`, `becomesKeyOnlyIfNeeded=true` — 네 layer defense in depth). (2) 일시적 alert/overlay 가 *모든 앱 & 모든 Space (full-screen 포함)* 위에 떠야 함 ("알림이 약해서 자꾸 놓친다" / "화면 전체 덮는 alert 같은 게 필요하다") → screensaver-overlay (NSPanel `level = .screenSaver` + `collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]` + 모든 NSScreen union frame, `orderFrontRegardless()`). (3) "빌드는 되는데 화면이 안 뜬다" / "프로세스는 살아있는데 보이지 않는다" / "100% CPU 만 잡힌다" / "앱이 안 뜬다" / "구동 안 됨" → app-launch-diagnosis (`ps -p $PID -o pid,state,%cpu`, `sample $PID 2`, `CGWindowList` bounds, `screencapture -D N` 외부 디스플레이). (4) sandboxed Save/Export panel 이 silent 하게 아무것도 안 함 ("Export 눌러도 반응 없음", console 메시지 "your app has the User Selected File Read entitlement but it needs User Selected File Read/Write to display save panels", NSSavePanel / `.fileExporter` 안 뜸) → sandbox-savepanel-entitlement (`.entitlements` 의 `com.apple.security.files.user-selected.read-only` → `...read-write`). (5) Korean 파일명이 JS/regex 에서 안 잡힘 (macOS NFD vs JS NFC) — `readdirSync` 로 순회하며 `/2018년_상반기/` 매칭이 0개 → nfd-korean-filenames (`rawFile.normalize('NFC')` before matching). 트리거 — NSPanel, `.screenSaver`, `canBecomeKey`, `sample`, `CGWindowList`, `com.apple.security.files.user-selected.read-write`, NFD/NFC, `readdirSync`, "앱이 안 뜬다", "Export 눌러도 반응 없음", "화면 전체 덮는 alert".
+argument-hint: [symptom or app/path]
+allowed-tools: Read, Glob, Grep, Bash, Edit
+---
+
+# macos-native — native macOS (AppKit / SwiftUI / sandbox / filesystem) pitfalls
+
+네이티브 macOS 에서 자주 터지는 다섯 가지 증상 (NSPanel 의 강제 dismiss, 모든-Space overlay, "앱이 안 뜬다" 진단, sandbox save-panel entitlement, Korean NFD 파일명) 을 구분해 맞는 fix shard 로 라우팅한다. **앱 가시성/CPU 가 모호한 증상이면 추측 전에 `assets/macos_app_doctor.sh <AppNameOrPID>` 로 실측부터 한다.**
+
+## Trigger
+
+다음 중 하나라도 매치하면 적용 (EN + KO):
+
+- NSPanel overlay 가 사용자가 *실수로 못 닫게* 해야 함 — 백드롭 클릭 / Return / Escape / Space 로 너무 쉽게 닫힘. "알림이 너무 쉽게 꺼진다" / "정확히 버튼을 눌러야 닫히게" / "키보드로 못 끄게". 페이즈 종료 / break 알림 / 강한 confirmation 용 NSPanel.
+- 일시적 alert/overlay 가 *모든 앱 & 모든 Space (full-screen 앱 포함)* 위에 떠야 함. "알림이 약해서 자꾸 놓친다" / "화면 전체 덮는 alert 같은 게 필요하다" / "정신차리고 세션을 끝내던 하지". UNUserNotification 으로는 부족.
+- "빌드는 되는데 실행 후 화면이 안 뜬다" / "프로세스는 살아있는데 보이지 않는다" / "100% CPU 만 잡힌다" / "앱이 안 뜬다" / "구동 안 됨" / "메모리 문제인 것 같다". 증상이 모호할 때.
+- sandboxed Save/Export panel 이 silent 하게 아무것도 안 함. "Export 버튼 눌러도 아무 반응 없음". console 에 `your app has the User Selected File Read entitlement but it needs User Selected File Read/Write to display save panels`. NSSavePanel / `.fileExporter` 가 안 뜸.
+- Korean 파일명이 JS/regex 에서 안 잡힘. `readdirSync` 로 순회하며 `/2018년_상반기/` 같은 한글 패턴 매칭이 0개인데 `ls` 엔 파일이 보임. `f === "2018년_상반기"` 가 false. macOS NFD vs JS NFC.
+
+## Diagnose first
+
+`(3) app-launch-diagnosis` 처럼 **앱 가시성 / CPU 가 모호한 증상**이면 추측하지 말고 실측한다. 네 가지 신호 (process state+CPU / stack sample / on-screen window bounds / external-display) 를 한 번에 본다:
+
+```bash
+assets/macos_app_doctor.sh <AppNameOrPID>
+# 예: assets/macos_app_doctor.sh Cadence   또는   assets/macos_app_doctor.sh 4231
+```
+
+heuristic helper (best-effort flags) — 출력하는 것:
+
+1. **`ps -p <pid> -o pid,state,%cpu,%mem,command`** — `%cpu >= 80` 이면 `FLAG: runaway CPU` (무한 layout 루프 의심).
+2. **`sample <pid> 2 -mayDie`** head — stack 의 hot-spot leaf (sample 은 권한 prompt 가능).
+3. **CGWindowList bounds** — owner 가 이름을 포함하는 윈도우의 x/y/w/h. `0x0` / off-screen origin 플래그.
+4. **external-display 힌트** — NSScreen 목록 + `screencapture -x -D <n> ...` 명령 (자동 캡쳐 안 함).
+
+판정: runaway CPU → 무한 루프 (shard 의 step 2 `sample`). 0×0 → 윈도우 사이징. off-screen origin → 외부 디스플레이. window 없음 → scene/윈도우 생성 문제. (나머지 네 증상은 `assets` 진단 불필요 — 아래 Route 의 discriminator 로 바로 간다.)
+
+## Route
+
+| Symptom (discriminator) | Fix | Shard |
+|---|---|---|
+| NSPanel overlay 가 백드롭 클릭 / Return / Escape / Space 로 *너무 쉽게* 닫힘. "정확히 버튼을 눌러야 닫히게", "키보드로 못 끄게" | 네 layer defense in depth — backdrop `.onTapGesture` 제거, Button `.keyboardShortcut(.return/.escape)` 제거, NSPanel subclass `canBecomeKey=false`+`canBecomeMain=false`, `becomesKeyOnlyIfNeeded=true` | `references/nspanel-blocking-dismiss.md` |
+| 일시적 alert/overlay 가 *모든 앱 & 모든 Space (full-screen 포함)* 위에 떠야 함. "화면 전체 덮는 alert" | NSPanel `level = .screenSaver` + `collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary]` + `.nonactivatingPanel` + NSScreen frame (single 또는 union), `orderFrontRegardless()` | `references/nspanel-screensaver-overlay.md` |
+| "빌드는 되는데 화면이 안 뜬다" / "alive but invisible" / "100% CPU" / "앱이 안 뜬다" — 모호 | `ps`/`sample`/`CGWindowList`/`screencapture` 7단계로 단일 가설로 좁힘 (먼저 `assets/macos_app_doctor.sh`) | `references/app-launch-diagnosis.md` |
+| sandboxed Save/Export panel silent fail. console "User Selected File Read ... needs Read/Write to display save panels". NSSavePanel / `.fileExporter` 안 뜸 | `.entitlements` 의 `com.apple.security.files.user-selected.read-only` → `...read-write` | `references/sandbox-savepanel-entitlement.md` |
+| Korean 파일명이 JS/regex 에서 안 잡힘 (macOS NFD vs JS NFC). `readdirSync` + 한글 regex 0개 매칭 | 매칭 전에 `rawFile.normalize('NFC')` (filesystem op 엔 원본 NFD `rawFile` 그대로) | `references/nfd-korean-filenames.md` |
+
+## Notes
+
+- 두 NSPanel shard 는 연쇄한다: `nspanel-screensaver-overlay` 가 *모든 Space 위에 띄우는* base controller (`.screenSaver` level + collectionBehavior + frame), `nspanel-blocking-dismiss` 가 그 위에 *dismiss 강도* 를 높임 (`HardenedPanel` subclass + backdrop/button 수정). overlay 를 만들고 "실수로 못 닫게" 도 필요하면 두 shard 를 같이 본다.
+- `(3) app-launch-diagnosis` 의 Failure table 은 추가 증상별로 다른 skill (`[[swiftui-window-defaultsize]]`, `[[swiftui-menubarextra-no-timelineview]]`, `[[swiftui-window-offscreen-restore-fix]]`, `[[swiftui-window-vs-windowgroup-menubarextra]]`, `[[xcodebuild-developer-dir-override]]`) 로 넘긴다 — 그건 이 skill 밖. 윈도우 사이징/가시성 자체는 `swiftui-macos-window` skill 이 다룬다.
+- `(4)` save-panel 과 `(5)` NFD 는 서로/다른 셋과 무관 — discriminator (console 메시지 vs 한글 파일명 mismatch) 로 바로 라우팅, `assets` 진단 불필요.
+- 5 shards: `references/nspanel-blocking-dismiss.md`, `references/nspanel-screensaver-overlay.md`, `references/app-launch-diagnosis.md`, `references/sandbox-savepanel-entitlement.md`, `references/nfd-korean-filenames.md`. 각 shard 는 self-contained — 해당 fix 의 steps + code + failure table + notes 전체를 담는다 (두 NSPanel shard 만 base controller 를 한쪽에 두고 서로 참조).

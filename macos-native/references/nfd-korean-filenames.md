@@ -1,9 +1,6 @@
----
-name: macos-nfd-korean-filenames
-description: macOS filesystem stores Korean filenames in NFD (decomposed) form, but JS source code is NFC. Direct regex matching on filenames silently fails. Triggers when iterating files via readdirSync and matching Korean patterns ("2018년_상반기" etc).
----
+# Korean filenames don't match in JS/regex — macOS NFD vs JS NFC
 
-# macOS NFD vs JS NFC
+macOS filesystem stores Korean filenames in NFD (decomposed) form, but JS source code is NFC. Direct regex matching on filenames silently fails. Triggers when iterating files via `readdirSync` and matching Korean patterns ("2018년_상반기" etc).
 
 ## Trigger
 

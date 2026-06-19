@@ -1,9 +1,10 @@
----
-name: macos-nspanel-blocking-dismiss
-description: macOS NSPanel overlay 가 "사용자가 무조건 봐야 한다" 인 케이스 (phase boundary alert, break reminder, focus session 끝, emergency confirmation 등) 일 때, default NSPanel + SwiftUI Button 패턴은 사용자가 *너무 쉽게* dismiss 함 — 백드롭 어디든 클릭하면 닫히고 Return / Escape / Space 키 하나로 닫힘. 사용자가 alert 를 *보지도 않고* 무시할 수 있음. 트리거 — macOS app 의 attention-heavy modal / overlay 만들 때, 사용자가 "알림이 너무 쉽게 꺼진다" / "정확히 버튼을 눌러야 닫히게" / "키보드로 못 끄게" 같은 피드백, 페이즈 종료 / break 알림 / 강한 confirmation 이 필요한 NSPanel 패턴. 한 줄 fix (defense in depth) — (1) 백드롭 `Rectangle()` 에 `.onTapGesture` 안 붙임, (2) Button 에 `.keyboardShortcut(.return)` / `.keyboardShortcut(.escape)` 안 붙임, (3) NSPanel subclass 로 `canBecomeKey: false` + `canBecomeMain: false` (키 이벤트가 panel 에 닿지 않음), (4) `becomesKeyOnlyIfNeeded = true`. 네 layer 동시 적용 — 한 layer 만 의존하면 다른 OS 버전 / SwiftUI 업데이트로 깨질 수 있음.
----
+# NSPanel overlay impossible to dismiss accidentally — forced deliberate dismiss
 
-# macOS NSPanel overlay — 강제 deliberate dismiss
+macOS NSPanel overlay 가 "사용자가 무조건 봐야 한다" 인 케이스 (phase boundary alert, break reminder, focus session 끝, emergency confirmation 등) 일 때, default NSPanel + SwiftUI Button 패턴은 사용자가 *너무 쉽게* dismiss 함 — 백드롭 어디든 클릭하면 닫히고 Return / Escape / Space 키 하나로 닫힘. 사용자가 alert 를 *보지도 않고* 무시할 수 있음.
+
+한 줄 fix (defense in depth) — (1) 백드롭 `Rectangle()` 에 `.onTapGesture` 안 붙임, (2) Button 에 `.keyboardShortcut(.return)` / `.keyboardShortcut(.escape)` 안 붙임, (3) NSPanel subclass 로 `canBecomeKey: false` + `canBecomeMain: false`, (4) `becomesKeyOnlyIfNeeded = true`. 네 layer 동시 적용.
+
+> 이 shard 는 base overlay (NSPanel @ `.screenSaver` + all-Spaces collectionBehavior + union/single-screen frame) 위에 *dismiss 강도* 만 얹는다. base controller 가 아직 없으면 먼저 `references/nspanel-screensaver-overlay.md` 의 controller 패턴을 만들고, 여기서 그 panel 을 `HardenedPanel` 로 바꾸고 backdrop/button 을 아래처럼 수정한다.
 
 ## Trigger
 
@@ -197,4 +198,4 @@ private struct AlertView: View {
 
 - 적용 대상 — 이 패턴은 *사용자가 무조건 봐야 한다* 인 케이스 한정: 휴식 / break 알림 (사용자의 자기관리), 페이즈 종료 / 세션 끝 (의식적 stop), 위험한 액션 confirmation (delete-all, force-quit), 보안 prompt.
 - 접근성 고려 — `.keyboardShortcut` 빼고 NSPanel 이 key 못 되면 **VoiceOver / 키보드 only 사용자가 dismiss 불가**. 진짜 a11y 가 필요한 앱이면: (1) 일반 키 입력은 차단하되 VoiceOver 만 통과시키는 별도 path (어렵고 모호), (2) 또는 a11y 사용자만을 위한 "Use Auto-dismiss" 옵션 — Settings 에 노출, (3) 또는 접근성 모드 감지해서 (`NSWorkspace.shared.isVoiceOverEnabled` 같은) keyboard 차단 완화. 이 트레이드오프 의식적으로 결정 — attention 우선 vs a11y 우선.
-- 관련 스킬: `[[macos-nspanel-screensaver-overlay]]` — NSPanel screen-saver level 자체 만들기. 이 스킬은 그 위에 *dismiss 강도 조절* 만 다룸. / `[[swiftui-stroke-only-shape-hittest]]` — 반대 함정 — hit-test 영역이 *너무 좁아서* 클릭이 안 잡힘.
+- 관련 shard: `references/nspanel-screensaver-overlay.md` — NSPanel screen-saver level 자체 만들기. 이 shard 는 그 위에 *dismiss 강도 조절* 만 다룸. / `[[swiftui-stroke-only-shape-hittest]]` — 반대 함정 — hit-test 영역이 *너무 좁아서* 클릭이 안 잡힘.
