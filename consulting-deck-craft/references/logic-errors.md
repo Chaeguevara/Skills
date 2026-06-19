@@ -98,5 +98,14 @@ S5 · BLOCKER · non-sequitur · title asserts PROFIT; exhibit shows VOLUME only
 A non-sequitur has exactly two fixes: **weaken the claim** to what the evidence supports, or **add
 the missing link**. More of the *same* evidence never fixes it — that's the tell.
 
+### Two more high-frequency tells
+
+- **Correlation dressed as causation.** Title "Adding live chat raised conversion 9%" over a time
+  series where chat launched the same quarter as a price cut. → name the confound or downgrade the
+  verb to "coincided with"; only a holdout / A-B test earns a causal claim.
+- **Framework-forcing.** A 2×2 or a borrowed 3C / 5-forces grid whose axes aren't the real drivers —
+  boxes half-empty or items jammed to fit. → drop the framework; group on the axis the *data* splits
+  on (`references/mece.md`, "name the axis"). A framework is a ladder, not the building.
+
 If python-pptx is unavailable, run these tests against the Markdown outline from
 `assets/review_deck.py` (slide #, title, body, notes) — the logic checks need only the text.
