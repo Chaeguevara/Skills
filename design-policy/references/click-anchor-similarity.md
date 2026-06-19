@@ -1,8 +1,3 @@
----
-name: click-anchor-similarity
-description: UX pattern for "click any item to compare with all others" without requiring multi-select. Compute single-vector cosine similarity to clicked anchor, sort list, show ≈XX% badges. Triggers when items have vectorizable features and users want to find "more like this".
----
-
 # Click anchor similarity
 
 ## Trigger
@@ -13,7 +8,7 @@ description: UX pattern for "click any item to compare with all others" without 
 
 ## Steps
 
-1. Copy the bundled tool `example-implementation.ts` (in this skill directory — minimal `cosineSimilarity` / `vectorMean` / `rankBySimilarity` / `autoWeights` functions) into `lib/recommendation.ts` and import it.
+1. Copy the bundled tool `example-implementation.ts` (in this skill's `assets/` directory — minimal `cosineSimilarity` / `vectorMean` / `rankBySimilarity` / `autoWeights` functions) into `lib/recommendation.ts` and import it.
 
 2. Pre-compute feature vectors at build time. Each feature normalized to similar scale (0~1 or z-score) — otherwise high-magnitude features dominate cosine. Keep vectors small (5~10 dims).
 

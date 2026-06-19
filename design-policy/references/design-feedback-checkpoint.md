@@ -1,9 +1,3 @@
----
-name: design-feedback-checkpoint
-description: When the user proposes a UI/UX/design change AND asks for input ("어때?", "어떻게 생각해?", "너의 생각을 먼저"), state your opinion first — including concerns, trade-offs, and 1-2 alternatives — and wait for confirmation before implementing. Triggers when a visual/UX change request is paired with any signal of asking for opinion.
-disable-model-invocation: false
----
-
 # 디자인 피드백 체크포인트
 
 UI/UX 결정은 user-facing 이라 trade-off 가 비-자명함. 사용자가 첫 제안 그대로 즉시 구현하면, 의도와 안 맞을 때 작업 폐기됨.

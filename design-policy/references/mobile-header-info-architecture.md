@@ -1,9 +1,3 @@
----
-name: mobile-header-info-architecture
-description: Mobile-first information architecture for page headers. On narrow viewports the header should carry the primary task only; secondary metadata moves below the fold (e.g., under the map, hero image, or first content block). Triggers when the header looks crowded on mobile, when stakeholders ask "왜 모바일이 무겁지?", when adding meta chips/filters/breadcrumbs, when Lighthouse mobile shows above-the-fold layout shift, or when designing a new domain landing page. Cross-project — applies to any responsive web app where the same header serves both desktop (~1024px+) and mobile (~375–414px).
-disable-model-invocation: false
----
-
 # Mobile Header Info Architecture
 
 ## Trigger

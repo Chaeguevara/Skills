@@ -1,8 +1,3 @@
----
-name: tailwind-v4-theme-bridge
-description: Expose CSS custom properties as Tailwind utility classes in v4 via @theme inline (--color-*, --shadow-*, --font-*). Triggers when you have a design token system in CSS variables but components still use raw rose-500/zinc-200/shadow-sm Tailwind utilities — this bridges them.
----
-
 # Tailwind v4 theme bridge
 
 ## Trigger
