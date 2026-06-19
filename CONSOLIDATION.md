@@ -53,10 +53,9 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
   Script: `swift6_doctor.sh` (intents/sending subcommands). 2→1, inline build (git mv), wiki-links repointed. ✅
 - [x] **INT-6 `apple-widgets`** ← live-activity-update-budget-debounce, swiftui-text-timerinterval-pitfalls,
   sfsymbols-numeric-circle-range-50, swiftui-version-counter-store-bridge.
-  Script: `widget_lint.sh` (4 pitfalls). 4→1. ✅ — swiftdata-add-field-migration (persistence) + xcstrings-python-batch-edit (i18n) NOT here → see INT-16/17 below.
-- [ ] **INT-16 `swiftdata`** ← swiftdata-add-field-migration (standalone for now; merge if a 2nd SwiftData skill appears). LOW priority — may stay standalone.
-- [ ] **INT-17 `apple-localization`** ← xcstrings-python-batch-edit (standalone for now; merge if a 2nd i18n skill appears). LOW priority — may stay standalone.
-- [ ] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility, swiftui-fileexporter-native-save (208L, has its own depth — may stay standalone).
+  Script: `widget_lint.sh` (4 pitfalls). 4→1. ✅ — swiftdata + xcstrings left standalone (INT-16/17, queue bottom).
+- [x] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility.
+  Script: `swiftui_view_lint.sh` (hit-test + tint-contrast). 2→1, inline (git mv). ✅ — fileexporter-native-save deferred → INT-18 (fold into macos-native, save-panel sibling).
 - [ ] **INT-8 `nextjs-performance`** ← web-perf(hub), nextjs-browserslist-turbopack, nextjs-preconnect-strategy, nextjs-cls-korean-fonts. Script: Lighthouse-flag→fix mapper.
 - [ ] **INT-9 `nextjs-bundle`** ← nextjs-conditional-feature-bundling, nextjs-static-route-bundle, rsc-client-prop-shape, nextjs-search-params-ssg, feature-flag-removal, ssg-determinism.
 - [ ] **INT-10 `nextjs-adsense-seo`** ← nextjs-adsense-script, adsense-content-approval-strategy, nextjs-og-image-metadata.
@@ -65,16 +64,22 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [ ] **INT-13 `obsidian-vault`** ← obsidian-knowledge, obsidian-daily, mit-ocw-vault.
 - [ ] **INT-14 `authoring`** ← writing-tone-personal, docs-toc-shards-style, git-commit-message-quality.
 - [ ] **INT-15 `frontend-ui`** ← tailwind-v4-theme-bridge, mobile-header-info-architecture, click-anchor-similarity, design-feedback-checkpoint.
+- [ ] **INT-18 fold `swiftui-fileexporter-native-save` → macos-native** (save-panel sibling of sandbox-savepanel-entitlement; add as a 6th shard, repoint cross-links). LOW priority.
+- [ ] **INT-16 `swiftdata`** ← swiftdata-add-field-migration. LOW — may stay standalone until a 2nd SwiftData skill appears.
+- [ ] **INT-17 `apple-localization`** ← xcstrings-python-batch-edit. LOW — may stay standalone until a 2nd i18n skill appears.
 
 KEEP STANDALONE (already a topic / too big to be an orphan): cloudflare-family (cloudflare router + wrangler +
 workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare-email-service),
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 6 (INT-1..6). **Skill count:** 69 → 51 (24 skills → 6 topics).
-- **Next:** INT-7 `swiftui-rendering` (stroke-hittest, tinted-chip; fileexporter may stay standalone — 208L, deep).
+- **Topics integrated:** 7 (INT-1..7). **Skill count:** 69 → 50 (26 skills → 7 topics).
+- **Next:** INT-8 `nextjs-performance` (web-perf hub + 3 nextjs perf orphans). First unchecked = INT-8 (queue reordered; LOW-pri INT-16/17/18 now at bottom).
 
 ## Log (newest first)
+- **Iter 8 (2026-06-19, dynamic tick):** INT-7 `swiftui-rendering` — 2 view-layer skills
+  (stroke-only-hittest, tinted-chip-legibility) → 1 topic + 2 shards + `swiftui_view_lint.sh`. Inline
+  (git mv). Fixed queue ordering: moved LOW-pri INT-16/17 + new INT-18 (fileexporter→macos-native) to bottom.
 - **Iter 7 (2026-06-19, dynamic tick):** INT-6 `apple-widgets` — 4 widget/LiveActivity skills
   (live-activity-debounce, text-timerinterval, sfsymbols-numeric, version-counter-bridge) → 1 topic +
   4 shards + `widget_lint.sh`. swiftdata + xcstrings left standalone (own topics, queued INT-16/17).

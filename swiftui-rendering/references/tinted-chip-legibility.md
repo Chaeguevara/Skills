@@ -1,8 +1,3 @@
----
-name: swiftui-tinted-surface-chip-legibility
-description: SwiftUI 에서 phase / category / 상태 뱃지를 tint-on-tint 로 그리면 거의 안 보임 — 특히 teal / cyan / yellow 처럼 명도 높은 색을 `phase.tint.opacity(0.12)` 같은 soft surface 위에 같은 tint 의 foreground 로 얹으면 사용자한테 "글자가 안 보인다" / "색이 똑같다" 컴플레인 나옴. 비슷한 함정 — `.secondary` (system gray) text 를 light tinted background 위에 쓰면 light mode 에서 wash-out. 트리거 — phase chip / category badge / status pill 그릴 때, tint 색을 surface + foreground 둘 다에 쓰는 패턴 (`background(phase.tint.opacity(0.12))` + `foregroundStyle(phase.tint)`), 사용자가 "글자가 안 보인다" / "색깔이 비슷하다" / "watch 에선 잘 보이는데 mac 에선 안 보인다", teal/cyan/yellow 같이 명도 높은 brand color 쓸 때. 한 줄 fix — chip 은 solid `phase.tint` capsule + white text + bold weight. body text 는 `.primary` + `.semibold`, `.secondary` 회피.
----
-
 # Tint-on-tint chip — 안 보이는 글자
 
 ## Trigger
@@ -119,4 +114,4 @@ description: SwiftUI 에서 phase / category / 상태 뱃지를 tint-on-tint 로
       .foregroundStyle(.primary)                 // ← system contrast 챙김
   ```
 - Cross-project: 색 시스템 가진 모든 SwiftUI 앱 — habit tracker, calendar, finance, status dashboard 등. 특히 brand color 가 teal / mint / yellow 처럼 명도 높은 곳. iOS Health 앱 / Fitness 앱이 reference — solid color chip 위주, soft tint 는 큰 background 에만, text 는 거의 항상 white 또는 `.primary`.
-- 관련: `[[swiftui-cross-platform-conditional-modifiers]]` — symbolEffect, weight 같은 modifier 가 platform 별로 다를 때 (chip 패턴은 cross-platform 안전).
+- 관련: `../apple-build/references/cross-platform-modifiers.md` — symbolEffect, weight 같은 modifier 가 platform 별로 다를 때 (chip 패턴은 cross-platform 안전). 자매 shard: `stroke-only-hittest.md`.
