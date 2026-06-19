@@ -1,6 +1,6 @@
 ---
 name: swiftui-text-timerinterval-pitfalls
-description: SwiftUI `Text(timerInterval:pauseTime:countsDown:showsHours:)` 의 두 가지 함정 — (1) count-up 모드 (`countsDown: false`) 시 `ClosedRange<Date>` finite upper bound 필요 (`.distantFuture` 위험), (2) ClosedRange 를 multi-line 으로 쓰면 Swift parser 가 첫 줄을 expression 종료로 잡고 `...` 를 PartialRangeThrough 단항 연산자로 재해석해서 "Missing argument label 'pauseTime:'" / "Cannot convert Date to ClosedRange<Date>" / "PartialRangeThrough<Date> to Date" 캐스케이드 에러 발생. 트리거 — Live Activity / Widget / 일반 SwiftUI 에서 count-up 타이머 만들 때, `Text(timerInterval: startedAt...end)` 호출에서 위 에러 cluster 가 뜰 때, 또는 `Text(timerInterval: a \n ... \n b, countsDown: false)` 같이 줄바꿈 친 range 가 보일 때. 한 줄 fix — 헬퍼 함수로 range 추출 (`static func elapsedRange(from: Date) -> ClosedRange<Date>`) + 24h 같은 finite upper bound + 한 줄 호출.
+description: SwiftUI `Text(timerInterval:pauseTime:countsDown:showsHours:)` 의 두 가지 함정 — (1) count-up 모드 (`countsDown: false`) 시 `ClosedRange<Date>` finite upper bound 필요 (`.distantFuture` 위험), (2) ClosedRange 를 multi-line 으로 쓰면 Swift parser 가 첫 줄을 expression 종료로 잡고 `...` 를 PartialRangeThrough 단항 연산자로 재해석해서 "Missing argument label 'pauseTime:'" / "Cannot convert Date to ClosedRange<Date>" / "PartialRangeThrough<Date> to Date" 캐스케이드 에러 발생. 트리거 — Live Activity / Widget / 일반 SwiftUI 에서 count-up 타이머 만들 때, `Text(timerInterval: startedAt...end)` 호출에서 위 에러 cluster 가 뜰 때, 또는 `Text(timerInterval: a \n ... \n b, countsDown: false)` 같이 줄바꿈 친 range 가 보일 때. (fix: SKILL.md 본문)
 ---
 
 # `Text(timerInterval:countsDown:)` — count-up + multi-line range 함정
