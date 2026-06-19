@@ -1,9 +1,6 @@
----
-name: swiftui-cross-platform-conditional-modifiers
-description: SwiftUI 의 많은 modifier 가 특정 플랫폼에서 unavailable — 같은 view 파일을 iOS + macOS + watchOS 에서 공유 컴파일하면 한쪽이 깨진다. 트리거 — `App/Shared/Views/*.swift` 같은 multi-platform 공유 SwiftUI 파일 작성/수정 시, 빌드 에러 "X is unavailable in watchOS/macOS", "no member 'textInputAutocapitalization'", `popover` / `roundedBorder` / `navigationBarTitleDisplayMode` / `keyboardShortcut(Optional)` 관련 빌드 에러. 핵심 패턴 — 한 modifier 한 줄을 `#if os(iOS)` / `#if !os(watchOS)` 로 인라인 감싸기. 더 복잡한 경우 `ViewModifier` 로 추출해 platform-conditional 적용.
----
-
 # 한 줄 modifier 만 platform-conditional — 파일 전체는 공유 유지
+
+SwiftUI 의 많은 modifier 가 특정 플랫폼에서 unavailable — 같은 view 파일을 iOS + macOS + watchOS 에서 공유 컴파일하면 한쪽이 깨진다. 핵심 패턴 — 한 modifier 한 줄을 `#if os(iOS)` / `#if !os(watchOS)` 로 인라인 감싸기. 더 복잡한 경우 `ViewModifier` 로 추출해 platform-conditional 적용.
 
 ## Trigger
 
@@ -125,17 +122,19 @@ done
 | 다른 플랫폼에서 missing type 에러 cascade | 파일 전체를 `#if os(iOS)` 로 감싸서 view 자체가 사라짐 | 파일 분기 풀고 한 줄만 감싸기 |
 | `keyboardShortcut` 에 Optional 못 넘김 | non-Optional `KeyEquivalent` 요구 | step 3 ViewModifier wrap |
 | `UIColor` / `NSColor` cannot find | UIKit/AppKit framework 차이 | step 4 PlatformShims |
+| watchOS 에서 modifier 에러가 *cluster* (단발 아님), 그 view 를 watch 가 기능적으로 안 씀 | per-line 가드는 두더지 잡기 | target-level exclude (`[[watchos-exclude-views.md]]`) |
 
 ## Don't
 
 - ❌ 파일 전체를 `#if os(iOS)` 로 감싸기 — 컴파일은 통과해도 다른 플랫폼에서 view 자체가 사라져 missing type 에러 cascade
 - ❌ `if #available(iOS 17.0, *)` 로 분기 — availability check 는 *런타임* OS 버전이지, 컴파일 타겟 플랫폼 (iOS vs macOS) 분기가 아님. 둘은 다른 차원.
 - ❌ macOS / watchOS 용 별도 view 파일을 따로 만들기 — code duplication. 90% 동일한 view 를 두 번 유지하면 drift.
-- ❌ Project.yml 에서 파일을 특정 타겟에서 exclude — exclude path 가 fragile, xcodegen regen 시 깨짐 위험
+- ❌ Project.yml 에서 파일을 특정 타겟에서 exclude — exclude path 가 fragile, xcodegen regen 시 깨짐 위험. (단, watchOS 가 그 view 를 *기능적으로 안 쓰는* cluster 라면 exclude 가 정답 — `[[watchos-exclude-views.md]]`.)
 
 ## Notes
 
 관련 skill:
-- `[[swiftui-list-selection-ios-optional]]` — iOS `List(selection:)` 가 Optional binding 만 받는 별개 케이스
-- `[[swiftui-window-defaultsize]]` — `.defaultSize` 가 macOS-only 인 케이스
-- `[[swiftui-menubarextra-no-timelineview]]` — macOS-only `MenuBarExtra` 의 특수 케이스
+- `[[../swiftui-text-input/references/list-selection-optional.md]]` — iOS `List(selection:)` 가 Optional binding 만 받는 별개 케이스
+- `[[../swiftui-macos-window/references/defaultsize.md]]` — `.defaultSize` 가 macOS-only 인 케이스
+- `[[../swiftui-macos-window/references/menubarextra-timelineview.md]]` — macOS-only `MenuBarExtra` 의 특수 케이스
+- `[[watchos-exclude-views.md]]` — 같은 에러가 cluster 로 나고 view 가 watchOS 에서 안 쓰일 때의 대안 (target-level exclude)

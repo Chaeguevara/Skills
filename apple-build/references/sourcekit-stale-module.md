@@ -1,9 +1,6 @@
----
-name: sourcekit-stale-no-such-module
-description: Claude Code / IDE diagnostic 에 "No such module 'X'" 가 떴는데 실제 `xcodebuild` 는 통과하는 경우가 흔하다. SourceKit (Apple 의 source-level 분석기) 이 multi-platform framework (WatchKit on macOS host, AppKit on iOS host) 또는 local Swift Package product (`CadenceCore`, 사용자 자작 `MyPackage`) 의 인덱스를 SDK / 빌드 시점 차이로 못 따라잡으면 *false alarm* 으로 module-missing 보고. 이거 보고 agent 가 panic 해서 `import` 들어내거나 `#if canImport()` 우회 추가하면 실제 빌드를 깸. 트리거 — Claude Code 의 `<new-diagnostics>` 에 "No such module 'WatchKit'" / "No such module 'CadenceCore'" / "No such module 'CoreNFC'" 같은 메시지가 떴는데 (1) 그 `import` 가 원래 코드에 있었음, (2) 같은 파일이 직전에 빌드 통과한 적 있음, (3) xcodebuild 가 SUCCEEDED 임. 올바른 반응 — *무시*. 실제 빌드 결과를 source of truth 로. 사용자한테 알릴 때도 "SourceKit stale diagnostic, 빌드는 정상" 한 줄 코멘트.
----
-
 # SourceKit "No such module 'X'" — false alarm 인식
+
+Claude Code / IDE diagnostic 에 "No such module 'X'" 가 떴는데 실제 `xcodebuild` 는 통과하는 경우가 흔하다. SourceKit (Apple 의 source-level 분석기) 이 multi-platform framework (WatchKit on macOS host, AppKit on iOS host) 또는 local Swift Package product (`CadenceCore`, 사용자 자작 `MyPackage`) 의 인덱스를 SDK / 빌드 시점 차이로 못 따라잡으면 *false alarm* 으로 module-missing 보고. 이거 보고 agent 가 panic 해서 `import` 들어내거나 `#if canImport()` 우회 추가하면 실제 빌드를 깸. 올바른 반응 — *무시*. 실제 빌드 결과를 source of truth 로.
 
 ## Trigger
 
@@ -97,7 +94,7 @@ import WatchKit
   ```
   SourceKit 가 macOS host 에서 인덱싱할 때 default SDK 는 MacOSX.sdk → WatchKit framework 없음 → "No such module 'WatchKit'". 실제 xcodebuild 는 `-target arm64-apple-watchos10.0-simulator` 로 watchOS SDK 사용 → WatchKit 정상 발견. 같은 패턴: `import AppKit` (macOS-only), `import UIKit` (iOS/macCatalyst), `import CoreNFC` (iOS-only), `import ActivityKit` (iOS 16+).
 - **케이스 2: Local Swift Package product** — `import CadenceCore` (Packages/CadenceCore 의 product) 를 SourceKit 가 모듈 인덱스 빌드 전 또는 cache invalidation 후 일시적으로 못 찾을 수 있음. 빌드 시스템 (xcodebuild) 은 Package.swift 의 dependency graph 보고 정확히 컴파일.
-- **케이스 3: 다른 modifier 의 도미노** — `[[swiftui-form-binding-closure-typecheck-timeout]]` 같은 경우. SourceKit 의 type-checker 가 timeout 되면 그 파일의 *모든 import* 가 갑자기 "Cannot find type 'X'" / "No such module" 으로 줄줄이 뜸. 이때도 실제 컴파일은 통과.
+- **케이스 3: 다른 modifier 의 도미노** — `[[../swiftui-text-input/references/form-binding-typecheck.md]]` 같은 경우. SourceKit 의 type-checker 가 timeout 되면 그 파일의 *모든 import* 가 갑자기 "Cannot find type 'X'" / "No such module" 으로 줄줄이 뜸. 이때도 실제 컴파일은 통과.
 
 비슷한 stale diagnostic 가족 — 같은 부류로 의심해야 할 SourceKit-출처 false alarm. 이 가족 전부 *xcodebuild 결과* 가 source of truth, SourceKit diagnostic 만으론 판단 X:
 
@@ -108,5 +105,5 @@ import WatchKit
 
 관련 스킬:
 
-- `[[swiftui-form-binding-closure-typecheck-timeout]]` — SourceKit 가 *type-checker timeout* 으로 같은 파일의 import 들을 줄줄이 못 찾겠다고 거짓말하는 더 specific 한 케이스.
-- `[[xcodebuild-developer-dir-override]]` — agent 가 `xcodebuild` 돌리려면 Xcode 가 active 여야 함. CommandLineTools 만 active 면 build 자체 안 됨.
+- `[[../swiftui-text-input/references/form-binding-typecheck.md]]` — SourceKit 가 *type-checker timeout* 으로 같은 파일의 import 들을 줄줄이 못 찾겠다고 거짓말하는 더 specific 한 케이스.
+- `[[developer-dir-override.md]]` — agent 가 `xcodebuild` 돌리려면 Xcode 가 active 여야 함. CommandLineTools 만 active 면 build 자체 안 됨.

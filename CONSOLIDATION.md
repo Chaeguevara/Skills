@@ -46,9 +46,9 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [x] **INT-3 `macos-native`** ← macos-nspanel-blocking-dismiss, macos-nspanel-screensaver-overlay,
   macos-app-launch-diagnosis, macos-sandbox-savepanel-entitlement, macos-nfd-korean-filenames.
   Script: `macos_app_doctor.sh` (ps/sample/CGWindowList/screencapture). 5→1, renames clean. ✅
-- [ ] **INT-4 `apple-build`** ← xcodegen-share-files-widget-extension, xcodebuild-developer-dir-override,
+- [x] **INT-4 `apple-build`** ← xcodegen-share-files-widget-extension, xcodebuild-developer-dir-override,
   sourcekit-stale-no-such-module, apple-watchos-target-exclude-shared-views, swiftui-cross-platform-conditional-modifiers.
-  Script: `build_doctor.sh` (DEVELOPER_DIR autodetect + xcodebuild destination helper).
+  Script: `build_doctor.sh` (xcode/sdks/stale subcommands). 5→1, cross-topic wiki-links repointed. ✅
 - [ ] **INT-5 `swift6-concurrency`** ← swift6-appintent-static-let, swift6-sending-non-sendable-apple-types.
   Script: grep for `static var` in AppIntent + non-Sendable `sending` patterns.
 - [ ] **INT-6 `apple-widgets`** ← live-activity-update-budget-debounce, swiftui-text-timerinterval-pitfalls,
@@ -68,10 +68,13 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 3 (INT-1/2/3). **Skill count:** 69 → 59 (13 skills → 3 topics).
-- **Next:** INT-4 `apple-build` (5 skills + build_doctor.sh).
+- **Topics integrated:** 4 (INT-1/2/3/4). **Skill count:** 69 → 55 (18 skills → 4 topics).
+- **Next:** INT-5 `swift6-concurrency` (2 skills).
 
 ## Log (newest first)
+- **Iter 5 (2026-06-19, 2hr cron):** INT-4 `apple-build` — 5 Xcode/build skills (xcodegen-share,
+  developer-dir, sourcekit-stale, watchos-exclude, cross-platform-modifiers) → 1 topic + 5 shards +
+  `build_doctor.sh`. Cross-topic wiki-links (to swiftui-text-input / swiftui-macos-window) repointed.
 - **Iter 4 (2026-06-19, dynamic tick):** INT-3 `macos-native` — 5 macOS skills (nspanel x2, app-launch,
   savepanel-entitlement, nfd-filenames) → 1 topic + 5 shards + `macos_app_doctor.sh`. Renames clean.
 - **Iter 3 (2026-06-19, dynamic tick):** INT-2 `swiftui-text-input` — 4 text-input/form-binding skills

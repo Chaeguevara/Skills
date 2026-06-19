@@ -1,9 +1,6 @@
----
-name: xcodegen-share-files-widget-extension
-description: iOS Widget extension (또는 다른 app extension) 이 메인 앱의 `App/Shared/` 코드를 못 본다 — "cannot find 'XYZ' in scope". xcodegen `Project.yml` 에서 extension 타겟의 `sources` 에 그 파일을 명시적으로 추가하면 양쪽 타겟에 컴파일된다. 트리거 — iOS WidgetKit / LiveActivity extension 코드에서 메인 앱의 type 참조 시, "cannot find 'XYZ' in scope" 가 extension 타겟 빌드에서만 나올 때, `LiveActivityIntent` / `WidgetConfigurationIntent` 가 메인 앱의 `IntentEngineBridge.shared` 같은 싱글톤 참조 시, xcodegen 으로 프로젝트 관리할 때. 한 줄 fix — `Project.yml` 의 extension 타겟 `sources` 아래 `- path: App/Shared/SharedThing.swift     # shared with widget` 추가하고 `xcodegen generate`.
----
-
 # Widget extension 이 메인 앱 타입을 못 보는 이유 + 해결
+
+iOS Widget extension (또는 다른 app extension) 이 메인 앱의 `App/Shared/` 코드를 못 본다 — "cannot find 'XYZ' in scope". xcodegen `Project.yml` 에서 extension 타겟의 `sources` 에 그 파일을 명시적으로 추가하면 양쪽 타겟에 컴파일된다. 한 줄 fix — `Project.yml` 의 extension 타겟 `sources` 아래 `- path: App/Shared/SharedThing.swift     # shared with widget` 추가하고 `xcodegen generate`.
 
 ## Trigger
 
@@ -96,4 +93,4 @@ targets:
         - path: App/iOSWidget     # ← Widget 은 자기 폴더만
   ```
 - 코멘트 컨벤션이 코드베이스에 없으면 다음처럼 시작: `- path: App/Shared/SharedThing.swift     # shared with widget`
-- 관련 skill: `[[swift6-appintent-static-let]]` — 같은 widget extension 파일에서 동시에 발생하는 Swift 6 concurrency 에러
+- 관련 skill: `[[swift6-appintent-static-let]]` — 같은 widget extension 파일에서 동시에 발생하는 Swift 6 concurrency 에러. `[[watchos-exclude-views.md]]` — 같은 `Project.yml` 패턴, watchOS 쪽 *exclude* 만 하는 반대 케이스.

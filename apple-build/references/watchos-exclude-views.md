@@ -1,9 +1,6 @@
----
-name: apple-watchos-target-exclude-shared-views
-description: Cross-platform Apple 앱 (iOS + macOS + watchOS) 에서 watchOS 가 큰 iOS/Mac shared view 들을 *기능적으로 안 쓰는데* `App/Shared` path-level 포함 때문에 *컴파일* 되면서 `.fileImporter` / `.popover` / `.pickerStyle(.segmented)` / `.formStyle(.grouped)` / `.keyboardShortcut` / `.presentationDetents` / `NavigationSplitView` 등 watchOS-unavailable modifier 가 끝없이 빌드 깨뜨림. 트리거 — watchOS 빌드가 modifier-unavailable 에러 cluster 로 깨지고, 사용자가 하나 잡으면 또 다른 modifier 가 보고됨 ("popover 안 되네, 이번엔 segmented, 다음엔 fileImporter..."), 두더지 잡기 패턴 인식 시. 진짜 fix — per-modifier `#if !os(watchOS)` 가드 sweep 보다, xcodegen `Project.yml` 의 watchOS 타겟에 `sources: - path: App/Shared excludes: [Views/StatsView.swift, Views/SettingsView.swift, ...]` 로 watchOS 가 안 쓰는 큰 view 를 *원천 제외*. WatchRootView 가 실제 사용하는 view 만 포함 (보통 PhaseRingView 같은 작은 컴포넌트 1-2개). Apple watchOS HIG 도 "focused companion, not a port" — 큰 iOS view 끌고 오면 안 되는 게 정상.
----
-
 # watchOS 빌드 modifier-unavailable cluster — target-level exclude 가 정답
+
+Cross-platform Apple 앱 (iOS + macOS + watchOS) 에서 watchOS 가 큰 iOS/Mac shared view 들을 *기능적으로 안 쓰는데* `App/Shared` path-level 포함 때문에 *컴파일* 되면서 `.fileImporter` / `.popover` / `.pickerStyle(.segmented)` / `.formStyle(.grouped)` / `.keyboardShortcut` / `.presentationDetents` / `NavigationSplitView` 등 watchOS-unavailable modifier 가 끝없이 빌드 깨뜨림. 진짜 fix — per-modifier `#if !os(watchOS)` 가드 sweep 보다, xcodegen `Project.yml` 의 watchOS 타겟에 `sources: - path: App/Shared excludes: [Views/StatsView.swift, Views/SettingsView.swift, ...]` 로 watchOS 가 안 쓰는 큰 view 를 *원천 제외*.
 
 ## Trigger
 
@@ -104,7 +101,7 @@ SettingsView.swift:244: 'formStyle(.grouped)' is unavailable in watchOS
 |---|---|---|
 | excludes 추가했는데 같은 에러 | `xcodegen generate` 안 돌림 | step 4 재실행 후 빌드 |
 | exclude 후 "Cannot find 'X' in scope" | watch 가 실제 쓰는 view (transitive dependency 포함) 까지 exclude | step 2 grep 으로 의존성 재추적, 그 파일을 excludes 에서 제거 |
-| 에러가 단발 1개 | cluster 아님 — 이 스킬 범위 밖 | 인라인 `#if !os(watchOS)` 가드 1개 (`swiftui-cross-platform-conditional-modifiers`) |
+| 에러가 단발 1개 | cluster 아님 — 이 스킬 범위 밖 | 인라인 `#if !os(watchOS)` 가드 1개 (`[[cross-platform-modifiers.md]]`) |
 | Project.yml 자체가 없음 | xcodegen 미사용 프로젝트 | Xcode 에서 각 view 파일 → File Inspector → Target Membership → Cadence-watchOS 체크 해제 (동일 효과) |
 
 ## Don't
@@ -135,4 +132,4 @@ SettingsView.swift:244: 'formStyle(.grouped)' is unavailable in watchOS
   > "An Apple Watch app should be a focused, glanceable companion — not a port of your iOS app."
   큰 iOS layout view 를 watchOS 에 끌고 오면 안 되는 게 *정상*. Target-level exclude 는 그 원칙의 *technical 강제* 형태.
 - 비-xcodegen 프로젝트: 수동 Xcode 사용 시 각 view 파일 → File Inspector → Target Membership → Cadence-watchOS 체크 해제.
-- Related: `swiftui-cross-platform-conditional-modifiers` — 단발 `#if` 가드 패턴 (이 스킬은 그 대안). `xcodegen-share-files-widget-extension` — 같은 Project.yml 패턴, widget 쪽 *include* 만 하는 반대 케이스.
+- Related: `[[cross-platform-modifiers.md]]` — 단발 `#if` 가드 패턴 (이 스킬은 그 대안). `[[xcodegen-share-files.md]]` — 같은 Project.yml 패턴, widget 쪽 *include* 만 하는 반대 케이스.

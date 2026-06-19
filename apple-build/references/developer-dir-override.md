@@ -1,9 +1,6 @@
----
-name: xcodebuild-developer-dir-override
-description: macOS 에서 `xcode-select` 가 CommandLineTools 로 설정돼 있을 때 `xcodebuild` 가 "tool 'xcodebuild' requires Xcode" 에러를 낸다. `sudo xcode-select -s` 로 글로벌 변경하지 말고 `DEVELOPER_DIR` 환경변수로 명령 단위 우회. 트리거 — `xcodebuild` 실행 시 "xcode-select: error: tool 'xcodebuild' requires Xcode" 에러, CI/스크립트에서 Xcode 와 CommandLineTools 둘 다 설치된 macOS 에서 빌드 시도, sudo 권한 없이 Xcode 빌드 필요할 때, 다른 사용자의 xcode-select 설정 건드리기 싫을 때. 한 줄 fix — `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild ...` (sudo 안 필요, 글로벌 영향 없음, 그 명령에만 적용).
----
-
 # `xcode-select` 글로벌 설정 안 건드리고 Xcode 쓰기
+
+macOS 에서 `xcode-select` 가 CommandLineTools 로 설정돼 있을 때 `xcodebuild` 가 "tool 'xcodebuild' requires Xcode" 에러를 낸다. `sudo xcode-select -s` 로 글로벌 변경하지 말고 `DEVELOPER_DIR` 환경변수로 명령 단위 우회. 한 줄 fix — `DEVELOPER_DIR=/Applications/Xcode.app/Contents/Developer xcodebuild ...` (sudo 안 필요, 글로벌 영향 없음, 그 명령에만 적용).
 
 ## Trigger
 
