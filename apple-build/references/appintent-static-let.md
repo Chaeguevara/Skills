@@ -78,4 +78,4 @@ struct StartCadenceIntent: AppIntent {
 
 - 원인: Swift 6 strict concurrency 모드에서 `static var` (mutable) 는 nonisolated global mutable state 로 취급. 다중 스레드가 write 할 가능성이 있어 data race 위험 — 컴파일러가 거부한다.
 - `AppIntent` 의 metadata 프로퍼티들은 실제론 *immutable after declaration* 인데, Apple 의 protocol 정의가 `var` 로 돼 있다. 그래서 declaration site 에서 `let` 으로 줄여주면 된다 (Swift 가 protocol 의 var 요구사항을 let 으로 만족하는 걸 허용).
-- 관련: `sending-non-sendable.md` — 같은 Swift 6 strict concurrency 패밀리지만 *sending non-Sendable* 케이스. `../apple-build/references/xcodegen-share-files.md` — widget extension 이 main app 의 intent / type 을 못 봐서 생기는 별개 에러.
+- 관련: `sending-non-sendable.md` — 같은 Swift 6 strict concurrency 패밀리지만 *sending non-Sendable* 케이스. `xcodegen-share-files.md` — widget extension 이 main app 의 intent / type 을 못 봐서 생기는 별개 에러.
