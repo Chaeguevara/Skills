@@ -34,6 +34,26 @@ fix the single lowest axis, re-score, repeat. Resume state lives in `PLAN.md`.
   stance ("Three issues affect Europe"), no earned credibility (claims without proof beneath them), the close
   doesn't make the client feel *"I must go with this person."* See `references/story-noonsul.md`.
 
+### Gate 3 deep-dive — the "compelling vs competent" scorecard
+
+Gates 1–2 buy *competent* (correct, complete, MECE). Gate 3 is what makes the client pick **you**.
+Score by how many of these six are present (6→5 · 5→4 · 3–4→3 · 1–2→2 · 0→1):
+
+| # | Element | Competent (absent) | Compelling (present) |
+|---|---|---|---|
+| 1 | **One owned recommendation** | a menu of A/B/C, "you decide" | a single pick, stated first, defended |
+| 2 | **Client-specific proof** | generic benefits ("drives growth") | their numbers, their org, their words |
+| 3 | **A reframe / non-obvious insight** | restates what they already know | one "so what" they wouldn't have seen |
+| 4 | **Pre-empted risk** (반론 재반박) | risks ignored or hand-waved | strongest objection named, then defeated |
+| 5 | **Earned, traceable claims** | asserted ("we believe…") | each claim derives from the evidence below it |
+| 6 | **Datable first step** | "let's align" | "approve X this week; I bring Y Friday" |
+
+Biggest lever = **#3 (the reframe)**: a deck that only summarizes is competent; one that makes the client
+think *"I wouldn't have seen that"* is the one they go with. Pair it with **#1 (conviction — one owned pick)**.
+Competence is table stakes; **insight + conviction win the room.** #1/2/4/6 are the 5-part close in
+`references/story-noonsul.md`; #3 and #5 are the "why this person" multipliers. If gate 3 sits at 3 once
+gates 1–2 pass, the missing element is almost always **#3 or #1** — add the reframe, or commit to one pick.
+
 ---
 
 ## ReAct loop (the algorithm)

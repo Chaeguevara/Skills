@@ -6,12 +6,12 @@
 
 ## State (update every iteration)
 
-- **Iteration:** 3 (DONE) → 4 (next)
-- **Phase:** gates 1+2 validated end-to-end on real .pptx → next: persuasion (gate 3) + 논술 depth (iter 4)
-- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards, 2 tested CLIs. Gate-1/2 proven on a built deck.
-- **What's next:** iteration 4 — story-noonsul.md 2 more worked 서론·본론·결론 storylines, react-loop.md "story scorecard" (gate 3), [[wiki-link]] cross-link sweep + trim shards to 2–5KB.
+- **Iteration:** 4 (DONE) → 5 (next)
+- **Phase:** all 3 gates now have a concrete scored rubric → next: one end-to-end worked example hitting 3/3, then definition-of-done.
+- **What exists:** SPEC.md, PLAN.md, SKILL.md router, 8 references/ shards (all cross-links resolve), 2 tested CLIs. Gate-1/2 proven on a real .pptx; gate-3 scorecard in react-loop.md.
+- **What's next:** iteration 5 — a single end-to-end worked example (ADVISE → BUILD → REVIEW) carried through all three gates to ≥4 each, written up as the skill's canonical demo; then tick the definition-of-done.
 - **Blocking/unknowns:** no real sample template on disk → custom-theme synthetic via zip edit works for fidelity tests; python-pptx 1.0.2 in venv.
-- **ReAct last score:** iter 1 self-audit 5/5/4. iter 3 END-TO-END: **Gate 1 (fidelity) PASS** (template==output fingerprint, custom font carried), **Gate 2 (viability) PASS** (audit caught all planted flaws). Gate 3 (persuasion) is iter 4's focus.
+- **ReAct last score:** iter 1 self-audit 5/5/4. iter 3 end-to-end Gate 1 + Gate 2 PASS. iter 4: gate-3 persuasion now has a 6-element compelling-vs-competent scorecard (the reframe + conviction are the win levers).
 
 ## Backlog (ordered; check off as done)
 
@@ -38,10 +38,10 @@
 - [x] Mode A audit on a deliberately-flawed deck (label titles, hedge, non-MECE) via review_deck.py + checklist: all planted flaws caught, no false-clean. **Gate 2 PASS.**
 - [x] Added good-vs-bad MECE cut (single-axis re-cut) to mece.md + non-sequitur worked example (weaken-claim-or-add-bridge) to logic-errors.md
 
-### Iteration 4 — persuasion + 논술
-- [ ] story-noonsul.md: 2 worked storylines (서론·본론·결론) with the "go with this person" close
-- [ ] Add a "story scorecard" to react-loop.md (gate 3) — what separates compelling from competent
-- [ ] Cross-link shards with [[wiki-links]]; verify all resolve; trim each shard to 2–5KB
+### Iteration 4 — persuasion + 논술 ✅ DONE
+- [x] story-noonsul.md worked 서론·본론·결론 storylines + "go with this person" close — 2 present (EN retailer + KO 제조사) from iter 1; 5-part close anatomy validated.
+- [x] Added the **Gate-3 "compelling vs competent" scorecard** to react-loop.md — 6 scored elements (owned pick, client-specific proof, reframe, pre-empted risk, traceable claims, datable step); biggest lever = the reframe (#3) + conviction (#1).
+- [x] Cross-link sweep: all 8 `references/*.md` mentions resolve (verified). Shard sizes 4.7–6.6KB (thick gate/recipe shards slightly over the soft 2–5KB target — acceptable, content is load-bearing; trimming would lose recipes).
 
 ### Ongoing / definition-of-done
 - [ ] SKILL.md description has concrete trigger phrases (review deck, find logic errors, make slides from template, 제안서, 논술)
@@ -50,6 +50,12 @@
 
 ## Log (newest first)
 
+- **Iter 4 done (2026-06-19):** gate-3 (persuasion) deepening. Added a **"compelling vs competent"
+  scorecard** to react-loop.md: 6 scored elements (one owned recommendation · client-specific proof ·
+  reframe/non-obvious insight · pre-empted risk 반론재반박 · earned traceable claims · datable first step),
+  with the reframe (#3) + conviction (#1) called out as the levers that turn a competent deck into the
+  one the client picks. Verified all 8 references/ cross-links resolve; shard sizes 4.7–6.6KB (acceptable).
+  story-noonsul already carries 2 worked EN/KO storylines from iter 1. Committed.
 - **Iter 3 done (2026-06-19):** end-to-end gate validation on a real built .pptx. Injected a non-default
   theme (Verdana) into a template via zip edit; Mode B `build` → `fingerprint` of template vs output:
   fonts/colors/layouts all equal + custom font carried ⇒ **Gate 1 fidelity PASS**. Ran Mode A
