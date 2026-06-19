@@ -1,6 +1,6 @@
 ---
 name: mit-ocw-vault
-description: Answer a study question from the local MIT OpenCourseWare Obsidian vault (6.006 algorithms, 6.046J advanced algorithms, 18.06 linear algebra, 6.042J math for CS, 6.849 geometric folding, 2.158J computational geometry / CAD-CAM). Use when the user asks to explain, define, derive, or work through a topic from any of these courses, or names a course code, or asks "what is X / how does X work / why is X true" for algorithms, linear algebra, discrete math, origami math, or NURBS/curvature/CAD geometry. Routes to the right note and cites it. NOT for the PARA vault (that is obsidian-knowledge) and NOT for saving new notes.
+description: Answer a study question from the local MIT OpenCourseWare Obsidian vault (6.006 algorithms, 6.046J advanced algorithms, 18.06 linear algebra, 6.042J math for CS, 6.849 geometric folding, 2.158J computational geometry / CAD-CAM, 18.065 matrix methods for data/signals/ML). Use when the user asks to explain, define, derive, or work through a topic from any of these courses, or names a course code, or asks "what is X / how does X work / why is X true" for algorithms, linear algebra, discrete math, origami math, NURBS/curvature/CAD geometry, or the linear algebra of machine learning (PCA, SVD low-rank, randomized LA, gradient descent/SGD, neural nets/backprop). Routes to the right note and cites it. NOT for the PARA vault (that is obsidian-knowledge) and NOT for saving new notes.
 argument-hint: [the question, optionally with course code]
 allowed-tools: Read, Glob, Grep
 ---
@@ -12,7 +12,7 @@ Answer from the notes, never from memory. If a note exists, its wording is groun
 
 ## Trigger
 
-- User asks to explain / define / derive / prove / work through a topic from MIT **6.006, 6.046J, 18.06, 6.042J, 6.849, or 2.158J**, or names one of those codes.
+- User asks to explain / define / derive / prove / work through a topic from MIT **6.006, 6.046J, 18.06, 6.042J, 6.849, 2.158J, or 18.065**, or names one of those codes.
 - "What is X?", "How does X work?", "Why is X true?", "Teach me lecture N", "worked example of X" where X is: sorting/hashing/trees/heaps/graphs/shortest-paths/dynamic-programming/P-NP, greedy/MST/max-flow/randomized/approximation, matrices/eigenvalues/SVD/least-squares/subspaces, induction/number-theory/counting/probability, origami/crease-patterns/flat-foldability/Maekawa/Kawasaki/linkages/unfolding, NURBS/curvature/offsets/developable-surfaces/CAD-CAM.
 - Korean question on any of the above → answer in Korean from the `.ko` note.
 - `$ARGUMENTS` carries the question (and maybe a course code).
@@ -30,6 +30,7 @@ Answer from the notes, never from memory. If a note exists, its wording is groun
    | proof, induction, number theory, graph theory, counting, probability | `maps/math-for-cs.md` | 6.042J |
    | origami, crease pattern, flat-foldable, Maekawa, Kawasaki, linkage, polyhedron, unfolding | `maps/geometric-folding.md` | 6.849 |
    | NURBS, curvature, offset, developable, CAD/CAM, intersection robustness, meshing | `maps/cad-cam-geometry.md` | 2.158J |
+   | PCA, SVD low-rank/Eckart–Young, randomized LA, matrix norms, circulant/convolution/Toeplitz, Kronecker, graph Laplacian, spectral clustering, compressed sensing, covariance/Gaussian, gradient descent/SGD/ADAM, neural nets/backprop (the linear algebra of ML) | `maps/matrix-methods-data.md` | 18.065 |
 
 3. **Find the slug:** open the chosen `maps/<domain>.md`. Each line is `[[slug|Title]] · _summary_ (Lk)`. Pick the line whose summary matches the question.
 4. **Open the note:** Read `concepts/<slug>.md` (English) or `concepts/<slug>.ko.md` (Korean question/request). Pull `summary` (one-line answer), `## Idea` / `## Details` (substance), `prereqs`/`related` (adjacent notes if the question is broader).
@@ -72,6 +73,6 @@ Answer from the notes, never from memory. If a note exists, its wording is groun
 ## Notes
 
 - Layers: `concepts/<slug>.md` (atomic, English) + `<slug>.ko.md` (Korean pair) · `courses/<code>/L<NN>-*.md` (full lecture study notes) · `maps/<domain>.md` (the index/router) · `commute/` (Korean narrative essays for relaxed reading).
-- 175 concepts (×2 languages), 124 lecture study notes, 8 maps (6 course concept-maps + geometric-fabrication + choosing-between-similar-concepts), 6 courses. All wiki-links resolve; lint-clean.
+- 203 concepts (×2 languages), 124 lecture study notes, 9 maps (7 course concept-maps + geometric-fabrication + choosing-between-similar-concepts), 7 courses. All wiki-links resolve; lint-clean.
 - Full router with examples and citation rules: `ANSWERING.md` at the vault root. Schema/conventions: `CLAUDE.md`.
 - **"X vs Y" questions** (BFS vs Dijkstra, NP-hard vs NP-complete, eigenvalues vs singular values, permutation vs combination, flat- vs rigidly-foldable…): answer from `maps/choosing-between-similar-concepts.md` — decision rules + comparison tables, then cite the atomic notes.
