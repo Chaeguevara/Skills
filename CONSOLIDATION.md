@@ -49,8 +49,8 @@ nextjs-{search-params-ssg,adsense-script,static-route-bundle,cls-korean-fonts}, 
 - [x] **INT-4 `apple-build`** ← xcodegen-share-files-widget-extension, xcodebuild-developer-dir-override,
   sourcekit-stale-no-such-module, apple-watchos-target-exclude-shared-views, swiftui-cross-platform-conditional-modifiers.
   Script: `build_doctor.sh` (xcode/sdks/stale subcommands). 5→1, cross-topic wiki-links repointed. ✅
-- [ ] **INT-5 `swift6-concurrency`** ← swift6-appintent-static-let, swift6-sending-non-sendable-apple-types.
-  Script: grep for `static var` in AppIntent + non-Sendable `sending` patterns.
+- [x] **INT-5 `swift6-concurrency`** ← swift6-appintent-static-let, swift6-sending-non-sendable-apple-types.
+  Script: `swift6_doctor.sh` (intents/sending subcommands). 2→1, inline build (git mv), wiki-links repointed. ✅
 - [ ] **INT-6 `apple-widgets`** ← live-activity-update-budget-debounce, swiftui-text-timerinterval-pitfalls,
   sfsymbols-numeric-circle-range-50 (+ consider swiftdata-add-field-migration, xcstrings-python-batch-edit, swiftui-version-counter-store-bridge).
 - [ ] **INT-7 `swiftui-rendering`** ← swiftui-stroke-only-shape-hittest, swiftui-tinted-surface-chip-legibility, swiftui-fileexporter-native-save (208L, has its own depth — may stay standalone).
@@ -68,10 +68,13 @@ workers-best-practices + durable-objects + agents-sdk + sandbox-sdk + cloudflare
 consulting-deck-craft, turnstile-spin, tier-grading-system, geometric-folding(+fabrication).
 
 ## State
-- **Topics integrated:** 4 (INT-1/2/3/4). **Skill count:** 69 → 55 (18 skills → 4 topics).
-- **Next:** INT-5 `swift6-concurrency` (2 skills).
+- **Topics integrated:** 5 (INT-1..5). **Skill count:** 69 → 54 (20 skills → 5 topics).
+- **Next:** INT-6 `apple-widgets` (live-activity, text-timerinterval, sfsymbols; consider swiftdata/xcstrings/version-counter).
 
 ## Log (newest first)
+- **Iter 6 (2026-06-19, dynamic tick):** INT-5 `swift6-concurrency` — 2 skills (appintent-static-let,
+  sending-non-sendable) → 1 topic + 2 shards + `swift6_doctor.sh`. Built inline (git mv), frontmatter
+  stripped from shards, wiki-links repointed to apple-build / macos-native shards.
 - **Iter 5 (2026-06-19, 2hr cron):** INT-4 `apple-build` — 5 Xcode/build skills (xcodegen-share,
   developer-dir, sourcekit-stale, watchos-exclude, cross-platform-modifiers) → 1 topic + 5 shards +
   `build_doctor.sh`. Cross-topic wiki-links (to swiftui-text-input / swiftui-macos-window) repointed.

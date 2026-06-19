@@ -1,8 +1,3 @@
----
-name: swift6-sending-non-sendable-apple-types
-description: Swift 6 strict concurrency 가 Apple framework 의 non-Sendable 타입 (ActivityKit `Activity<T>`, WatchConnectivity `[String: Any]` applicationContext, Combine subjects, CoreBluetooth peripherals 등) 을 actor boundary 너머로 보낼 때 "sending 'X' risks causing data races" 에러를 낸다. 트리거 — Swift 6 strict concurrency 환경에서 `await someAppleFrameworkValue.method(...)` 또는 `Task { ... }` 안에서 nonisolated 콜백의 payload 를 MainActor 로 hop 시킬 때, "sending 'X' risks causing data races" 에러, Apple framework 타입에 Sendable conformance 가 빠진 경우. 한 줄 fix — Apple 자체 타입이면 `extension Activity: @retroactive @unchecked Sendable {}`, dictionary/payload 라면 호출 지점에 `struct Box: @unchecked Sendable { let dict: [String: Any] }` 박스로 감싸 transfer.
----
-
 # Apple framework non-Sendable 타입을 Swift 6 에서 다루기
 
 ## Trigger
@@ -125,4 +120,4 @@ nonisolated func session(_ session: WCSession,
 
 - 원인: Swift 6 의 region-based isolation analyzer 가 "값이 actor boundary 를 넘는다" 고 판정하면, 그 값의 타입이 `Sendable` 인지 확인한다. Apple framework 가 일부 타입에 Sendable conformance 를 빠뜨려서 (예: `Activity<T>`, `WCSession`, `CBPeripheral`) 실제론 thread-safe 인데 컴파일러는 거부. `[String: Any]` 는 더 명확 — `Any` 자체가 Sendable 일 수 없음.
 - Retroactive Sendable 패턴은 `Activity` 외에도 nonisolated callback 을 가진 Apple framework 타입에 자주 필요: `WCSession` (WatchConnectivity), `CMMotionManager` (CoreMotion), `CBCentralManager` / `CBPeripheral` (CoreBluetooth), `MCNearbyServiceAdvertiser` (MultipeerConnectivity) 등.
-- 관련 skill: `[[swift6-appintent-static-let]]` — 같은 Swift 6 strict concurrency 패밀리지만 *static var* 케이스. `[[macos-app-launch-diagnosis]]` — Sendable 에러로 빌드 깨졌을 때 진단 entry.
+- 관련: `appintent-static-let.md` — 같은 Swift 6 strict concurrency 패밀리지만 *static var* 케이스. `../macos-native/references/app-launch-diagnosis.md` — Sendable 에러로 빌드 깨졌을 때 진단 entry.
